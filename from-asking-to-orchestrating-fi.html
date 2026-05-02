@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kysymisestä orkestrointiin — Johdanto tekoälyyn</title>
+<meta name="description" content="Opas tekoälyn hyödyntämisen kahdeksaan tasoon.">
+
+<!-- Favicon: inline SVG of a scatter plot + line of best fit —
+     the deck's central visual metaphor (the "average prediction machine"). -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23c8d9e6'/><circle cx='9' cy='22' r='2.5' fill='%237c6aad'/><circle cx='17' cy='16' r='2.5' fill='%237c6aad'/><circle cx='25' cy='10' r='2.5' fill='%237c6aad'/><line x1='5' y1='26' x2='28' y2='6' stroke='%235a7c6a' stroke-width='2.5' stroke-linecap='round'/></svg>">
+
+<!-- =========================================================
+     FONTS — Plus Jakarta Sans (display + body)
+     ========================================================= -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* =========================================================
+   THEME — change here to re-skin the entire deck
+   ========================================================= */
+:root {
+    /* Pastel Geometry palette */
+    --bg-primary: #c8d9e6;
+    --bg-secondary: #b9cdde;
+    --card-bg: #faf9f7;
+    --text-primary: #1a1a1a;
+    --text-secondary: #5a6470;
+    --text-muted: #8b95a3;
+
+    /* Accent pills (rotated across levels) */
+    --pill-pink:     #f0b4d4;
+    --pill-mint:     #a8d4c4;
+    --pill-sage:     #5a7c6a;
+    --pill-lavender: #9b8dc4;
+    --pill-violet:   #7c6aad;
+    --pill-cream:    #ffe6a7;
+
+    --accent: #5a7c6a; /* sage — primary call-to-action color */
+
+    /* Typography */
+    --font-display: 'Plus Jakarta Sans', sans-serif;
+    --font-body:    'Plus Jakarta Sans', sans-serif;
+    --font-mono:    'JetBrains Mono', ui-monospace, monospace;
+
+    --title-size:    clamp(2.4rem, 6.5vw, 5.2rem);
+    --h2-size:       clamp(1.8rem, 4.5vw, 3.4rem);
+    --h3-size:       clamp(1.1rem, 2vw, 1.6rem);
+    --body-size:     clamp(0.95rem, 1.3vw, 1.2rem);
+    --small-size:    clamp(0.75rem, 0.95vw, 0.9rem);
+    --kicker-size:   clamp(0.7rem, 0.9vw, 0.82rem);
+
+    /* Spacing */
+    --slide-padding: clamp(1.5rem, 4vw, 3.5rem);
+    --card-padding:  clamp(1.75rem, 4vw, 4rem);
+    --content-gap:   clamp(1rem, 2vw, 2rem);
+
+    /* Animation */
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --duration: 0.7s;
+}
+
+/* =========================================================
+   VIEWPORT-BASE — mandatory for slide fitting
+   ========================================================= */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+    height: 100%;
+    overflow-x: hidden;
+}
+
+html {
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+}
+
+body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: var(--body-size);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.slide {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    scroll-snap-align: start;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: var(--slide-padding);
+}
+
+/* Short viewports */
+@media (max-height: 700px) {
+    :root {
+        --slide-padding: clamp(0.75rem, 3vw, 2rem);
+        --card-padding:  clamp(1rem, 3vw, 2.5rem);
+        --title-size:    clamp(1.6rem, 5vw, 3.2rem);
+        --h2-size:       clamp(1.3rem, 3.5vw, 2.4rem);
+    }
+}
+@media (max-height: 600px) {
+    :root {
+        --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+        --card-padding:  clamp(0.75rem, 2.5vw, 1.5rem);
+        --title-size:    clamp(1.3rem, 4vw, 2.2rem);
+        --body-size:     clamp(0.8rem, 1.1vw, 1rem);
+    }
+    .nav-dots, .keyboard-hint { display: none; }
+}
+@media (max-width: 600px) {
+    .grid-8 { grid-template-columns: 1fr 1fr !important; }
+    .level-grid { grid-template-columns: 1fr !important; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+    html { scroll-behavior: auto; }
+    .reveal, .reveal-scale, .reveal-left, .reveal-right { opacity: 1 !important; transform: none !important; filter: none !important; }
+}
+
+/* =========================================================
+   ATMOSPHERIC BACKGROUND SHAPES
+   Soft floating pastel circles behind every slide for depth
+   ========================================================= */
+.bg-shape {
+    position: absolute;
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.55;
+}
+.bg-shape.float-a { animation: float-a 14s ease-in-out infinite; }
+.bg-shape.float-b { animation: float-b 18s ease-in-out -4s infinite; }
+@keyframes float-a {
+    0%,100% { transform: translate(0,0); }
+    50%     { transform: translate(20px,-20px); }
+}
+@keyframes float-b {
+    0%,100% { transform: translate(0,0); }
+    50%     { transform: translate(-25px,15px); }
+}
+
+/* =========================================================
+   THE CARD — the core visual container
+   White rounded panel that sits on the pastel background
+   ========================================================= */
+.card {
+    position: relative;
+    z-index: 2;
+    background: var(--card-bg);
+    border-radius: clamp(20px, 2.5vw, 32px);
+    width: 100%;
+    max-width: clamp(720px, 95vw, 1720px);
+    height: clamp(420px, 92vh, 980px);
+    box-shadow: 0 30px 80px rgba(20, 30, 50, 0.18),
+                0 6px 18px rgba(20, 30, 50, 0.08);
+    padding: var(--card-padding);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Vertical pills attached to the card's right edge */
+.pills {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(7px, 0.9vh, 12px);
+    align-items: flex-end;
+    z-index: 3;
+}
+.pill {
+    width: clamp(18px, 2vw, 28px);
+    border-radius: clamp(9px, 1vw, 14px) 0 0 clamp(9px, 1vw, 14px);
+    opacity: 0;
+    transform: translateX(20px);
+}
+.slide.visible .pill { animation: pillIn 0.6s var(--ease) forwards; }
+.slide.visible .pill:nth-child(1) { animation-delay: 0.55s; }
+.slide.visible .pill:nth-child(2) { animation-delay: 0.65s; }
+.slide.visible .pill:nth-child(3) { animation-delay: 0.75s; }
+.slide.visible .pill:nth-child(4) { animation-delay: 0.85s; }
+.slide.visible .pill:nth-child(5) { animation-delay: 0.95s; }
+@keyframes pillIn { to { opacity: 1; transform: translateX(0); } }
+
+/* =========================================================
+   TYPOGRAPHY PRIMITIVES
+   ========================================================= */
+.kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: clamp(0.35rem, 0.6vh, 0.5rem) clamp(0.85rem, 1.4vw, 1.1rem);
+    background: var(--pill-mint);
+    color: var(--text-primary);
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: var(--kicker-size);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    width: fit-content;
+}
+.kicker .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+.kicker.k-pink     { background: var(--pill-pink); }
+.kicker.k-mint     { background: var(--pill-mint); }
+.kicker.k-lavender { background: var(--pill-lavender); }
+.kicker.k-cream    { background: var(--pill-cream); }
+.kicker.k-pink .dot     { background: #b3266a; }
+.kicker.k-lavender .dot { background: var(--pill-violet); }
+.kicker.k-cream .dot    { background: #b08a1f; }
+
+h1.title {
+    font-weight: 800;
+    font-size: var(--title-size);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    max-width: 16ch;
+    margin: clamp(0.9rem, 2vh, 1.6rem) 0 clamp(1rem, 2vh, 1.4rem);
+}
+h2.head {
+    font-weight: 800;
+    font-size: var(--h2-size);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    margin: clamp(0.8rem, 1.8vh, 1.4rem) 0 clamp(0.7rem, 1.4vh, 1.2rem);
+    max-width: 22ch;
+}
+/* "Highlighter" effect — uses a background gradient so the text stays
+   inline (wraps naturally across lines) and each wrapped line gets its
+   own highlight via box-decoration-break. */
+.accent-mark {
+    color: var(--accent);
+    background-image: linear-gradient(180deg, transparent 65%, var(--pill-mint) 65%);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0 0.05em;
+}
+.accent-mark.am-pink     { background-image: linear-gradient(180deg, transparent 65%, var(--pill-pink) 65%); }
+.accent-mark.am-lavender { background-image: linear-gradient(180deg, transparent 65%, var(--pill-lavender) 65%); color: var(--pill-violet); }
+.accent-mark.am-cream    { background-image: linear-gradient(180deg, transparent 65%, var(--pill-cream) 65%); }
+
+.subtitle {
+    font-size: clamp(1rem, 1.45vw, 1.3rem);
+    color: var(--text-secondary);
+    line-height: 1.5;
+    max-width: 56ch;
+    font-weight: 400;
+}
+.eyebrow {
+    font-size: var(--small-size);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-weight: 600;
+}
+
+/* =========================================================
+   REVEAL ANIMATIONS — CSS, triggered by .visible on slide
+   ========================================================= */
+.reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity var(--duration) var(--ease),
+                transform var(--duration) var(--ease);
+}
+.slide.visible .reveal { opacity: 1; transform: translateY(0); }
+
+.reveal-scale {
+    opacity: 0;
+    transform: scale(0.94);
+    transition: opacity var(--duration) var(--ease),
+                transform var(--duration) var(--ease);
+}
+.slide.visible .reveal-scale { opacity: 1; transform: scale(1); }
+
+.reveal-left {
+    opacity: 0;
+    transform: translateX(-30px);
+    transition: opacity var(--duration) var(--ease),
+                transform var(--duration) var(--ease);
+}
+.slide.visible .reveal-left { opacity: 1; transform: translateX(0); }
+
+/* Staggered reveal for sequential children */
+.slide.visible .stagger > *:nth-child(1) { transition-delay: 0.10s; }
+.slide.visible .stagger > *:nth-child(2) { transition-delay: 0.20s; }
+.slide.visible .stagger > *:nth-child(3) { transition-delay: 0.30s; }
+.slide.visible .stagger > *:nth-child(4) { transition-delay: 0.40s; }
+.slide.visible .stagger > *:nth-child(5) { transition-delay: 0.50s; }
+.slide.visible .stagger > *:nth-child(6) { transition-delay: 0.60s; }
+.slide.visible .stagger > *:nth-child(7) { transition-delay: 0.70s; }
+.slide.visible .stagger > *:nth-child(8) { transition-delay: 0.80s; }
+
+/* =========================================================
+   TITLE SLIDE
+   ========================================================= */
+.title-slide .card-inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.title-slide .footer-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+    padding-top: clamp(0.8rem, 2vh, 1.6rem);
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+.cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: clamp(0.6rem, 1vh, 0.85rem) clamp(1.2rem, 2vw, 1.8rem);
+    background: var(--text-primary);
+    color: var(--card-bg);
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: clamp(0.85rem, 1.1vw, 1rem);
+    text-decoration: none;
+}
+.cta .arrow { display: inline-block; transition: transform 0.3s; }
+.cta:hover .arrow { transform: translateX(4px); }
+
+/* =========================================================
+   STARTING-POINT SLIDE — large statement
+   ========================================================= */
+.statement {
+    font-weight: 800;
+    font-size: clamp(2.2rem, 6vw, 4.8rem);
+    line-height: 1.0;
+    letter-spacing: -0.025em;
+    max-width: 18ch;
+    color: var(--text-primary);
+}
+.statement em {
+    font-style: italic;
+    font-weight: 500;
+    color: var(--accent);
+}
+.lede {
+    font-size: clamp(1.05rem, 1.6vw, 1.4rem);
+    color: var(--text-secondary);
+    line-height: 1.55;
+    max-width: 50ch;
+    margin-top: clamp(1rem, 2vh, 2rem);
+}
+
+/* =========================================================
+   ROADMAP SLIDE — three columns (Act I / II / III)
+   ========================================================= */
+.roadmap {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(1rem, 2vw, 2rem);
+    margin-top: clamp(1.2rem, 3vh, 2rem);
+    flex: 1;
+}
+.act {
+    border-top: 3px solid var(--text-primary);
+    padding-top: clamp(0.9rem, 1.6vh, 1.4rem);
+    display: flex;
+    flex-direction: column;
+}
+.act .greek {
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+.act .latin {
+    font-style: italic;
+    color: var(--accent);
+    font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+    margin-bottom: clamp(0.6rem, 1vh, 1rem);
+}
+.act h3 {
+    font-size: clamp(1.3rem, 2.4vw, 2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: clamp(0.5rem, 1vh, 0.9rem);
+}
+.act p {
+    color: var(--text-secondary);
+    font-size: clamp(0.9rem, 1.15vw, 1.05rem);
+    line-height: 1.5;
+}
+.act:nth-child(1) { border-color: var(--pill-pink); }
+.act:nth-child(2) { border-color: var(--pill-mint); }
+.act:nth-child(3) { border-color: var(--pill-violet); }
+.act:nth-child(1) .latin { color: #b3266a; }
+.act:nth-child(2) .latin { color: var(--pill-sage); }
+.act:nth-child(3) .latin { color: var(--pill-violet); }
+
+/* =========================================================
+   AI ≠ LLMs SLIDE — constellation visual
+   ========================================================= */
+.split-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(1.5rem, 3vw, 3rem);
+    flex: 1;
+    align-items: center;
+    margin-top: clamp(1rem, 2vh, 1.5rem);
+}
+.split-2 .left { min-width: 0; }
+.split-2 .right { min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+
+.constellation {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.1 / 1;
+    max-height: 60vh;
+}
+.constellation .center-node {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: clamp(70px, 11vw, 130px);
+    height: clamp(70px, 11vw, 130px);
+    border-radius: 50%;
+    background: var(--text-primary);
+    color: var(--card-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: clamp(0.9rem, 1.4vw, 1.2rem);
+    text-align: center;
+    line-height: 1;
+    z-index: 2;
+}
+.constellation .node {
+    position: absolute;
+    width: clamp(60px, 9vw, 110px);
+    height: clamp(60px, 9vw, 110px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-weight: 700;
+    font-size: clamp(0.7rem, 0.95vw, 0.9rem);
+    color: var(--text-primary);
+    line-height: 1.05;
+    padding: 0.4rem;
+    z-index: 2;
+    box-shadow: 0 6px 20px rgba(20,30,50,0.12);
+}
+.constellation .node.n1 { top: 6%;  left: 10%; background: var(--pill-pink); }
+.constellation .node.n2 { top: 6%;  right: 10%; background: var(--pill-mint); }
+.constellation .node.n3 { bottom: 6%; left: 10%; background: var(--pill-cream); }
+.constellation .node.n4 { bottom: 6%; right: 10%; background: var(--pill-lavender); }
+.constellation .node.n5 { top: 50%; left: -2%; transform: translateY(-50%); background: var(--pill-violet); color: var(--card-bg); }
+.constellation .node.n6 { top: 50%; right: -2%; transform: translateY(-50%); background: var(--pill-sage); color: var(--card-bg); }
+.constellation .line {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 1px;
+    height: 38%;
+    background: linear-gradient(to bottom, var(--text-primary), transparent);
+    transform-origin: top center;
+    z-index: 1;
+    opacity: 0.25;
+}
+.constellation .l1 { transform: translate(-50%, 0) rotate(-135deg); }
+.constellation .l2 { transform: translate(-50%, 0) rotate(135deg); }
+.constellation .l3 { transform: translate(-50%, 0) rotate(-45deg); }
+.constellation .l4 { transform: translate(-50%, 0) rotate(45deg); }
+.constellation .l5 { transform: translate(-50%, 0) rotate(-90deg); }
+.constellation .l6 { transform: translate(-50%, 0) rotate(90deg); }
+
+ul.bullets {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.6rem, 1.2vh, 1rem);
+    margin-top: clamp(0.8rem, 1.5vh, 1.2rem);
+}
+ul.bullets li {
+    /* Block layout (NOT flex) so inline <strong> doesn't get treated as
+       a separate flex column. Bullet dot is positioned absolutely. */
+    position: relative;
+    padding-left: 1.4rem;
+    font-size: clamp(0.95rem, 1.25vw, 1.15rem);
+    color: var(--text-primary);
+    line-height: 1.45;
+}
+ul.bullets li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+ul.bullets li strong { font-weight: 700; }
+ul.bullets.compact li { font-size: clamp(0.88rem, 1.15vw, 1.05rem); }
+
+/* =========================================================
+   SCATTER PLOT SLIDE — the neural-net-as-correlation
+   ========================================================= */
+/* Chart wrapper: Y-label as a vertical column on the left,
+   then the plot, then the X-label below. */
+.chart-with-axes {
+    display: flex;
+    gap: clamp(0.4rem, 0.8vw, 0.8rem);
+    width: 100%;
+    aspect-ratio: 1.15 / 1;
+    max-height: 60vh;
+}
+.chart-col {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: clamp(0.3rem, 0.6vh, 0.5rem);
+}
+.y-axis-label, .x-axis-label {
+    font-size: clamp(0.7rem, 0.9vw, 0.85rem);
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+.y-axis-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    text-align: center;
+    flex: none;
+    padding: 0.3rem 0;
+}
+.x-axis-label {
+    text-align: center;
+    flex: none;
+}
+.scatter {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: linear-gradient(180deg, transparent, rgba(168,212,196,0.08));
+    border-left: 2px solid var(--text-primary);
+    border-bottom: 2px solid var(--text-primary);
+}
+.scatter .dot {
+    position: absolute;
+    width: clamp(8px, 1vw, 12px);
+    height: clamp(8px, 1vw, 12px);
+    border-radius: 50%;
+    background: var(--pill-violet);
+    transform: translate(-50%, 50%);
+    opacity: 0.85;
+}
+.scatter .dot.alt { background: var(--pill-pink); }
+.scatter .line-fit {
+    position: absolute;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    transform-origin: left center;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.6);
+}
+
+/* =========================================================
+   STATS SLIDE — three big stat tiles
+   ========================================================= */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(1rem, 2vw, 1.8rem);
+    margin-top: clamp(1.2rem, 3vh, 2rem);
+    flex: 1;
+    align-content: center;
+}
+.stat-tile {
+    background: var(--bg-primary);
+    border-radius: clamp(14px, 1.6vw, 20px);
+    padding: clamp(1.2rem, 2.2vw, 2rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 0;
+}
+.stat-tile .num {
+    font-weight: 800;
+    font-size: clamp(2rem, 4.5vw, 3.6rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+}
+.stat-tile .num small {
+    font-size: 0.45em;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-left: 0.25em;
+}
+.stat-tile .label {
+    font-size: clamp(0.85rem, 1.1vw, 1rem);
+    color: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.4;
+}
+.stat-tile.t1 { background: var(--pill-pink); }
+.stat-tile.t2 { background: var(--pill-mint); }
+.stat-tile.t3 { background: var(--pill-cream); }
+
+/* =========================================================
+   8-LEVEL OVERVIEW GRID
+   ========================================================= */
+.grid-8 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: clamp(0.7rem, 1.2vw, 1.2rem);
+    margin-top: clamp(1rem, 2.5vh, 1.8rem);
+    flex: 1;
+    min-height: 0;
+}
+.lvl-card {
+    background: var(--bg-secondary);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.85rem, 1.5vw, 1.4rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.4rem;
+    min-height: 0;
+    transition: transform 0.3s var(--ease);
+}
+.lvl-card:hover { transform: translateY(-4px); }
+.lvl-card .lvl-num {
+    font-weight: 800;
+    font-size: clamp(1rem, 1.4vw, 1.3rem);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    letter-spacing: -0.02em;
+}
+.lvl-card .lvl-name {
+    font-weight: 800;
+    font-size: clamp(1.1rem, 1.8vw, 1.6rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+.lvl-card .lvl-blurb {
+    font-size: clamp(0.78rem, 1vw, 0.92rem);
+    color: var(--text-secondary);
+    line-height: 1.35;
+}
+.lvl-card.c1 { background: var(--pill-pink); }
+.lvl-card.c2 { background: var(--pill-mint); }
+.lvl-card.c3 { background: var(--pill-cream); }
+.lvl-card.c4 { background: var(--pill-lavender); color: var(--card-bg); }
+.lvl-card.c5 { background: var(--pill-violet); color: var(--card-bg); }
+.lvl-card.c6 { background: var(--pill-sage); color: var(--card-bg); }
+.lvl-card.c4 .lvl-num, .lvl-card.c5 .lvl-num, .lvl-card.c6 .lvl-num { color: rgba(255,255,255,0.7); }
+.lvl-card.c4 .lvl-blurb, .lvl-card.c5 .lvl-blurb, .lvl-card.c6 .lvl-blurb { color: rgba(255,255,255,0.85); }
+.lvl-card.c4 .lvl-name, .lvl-card.c5 .lvl-name, .lvl-card.c6 .lvl-name { color: var(--card-bg); }
+.lvl-card.c7 { background: #2a2f3a; color: var(--card-bg); }
+.lvl-card.c7 .lvl-num { color: rgba(255,255,255,0.7); }
+.lvl-card.c7 .lvl-blurb { color: rgba(255,255,255,0.85); }
+.lvl-card.c7 .lvl-name { color: var(--card-bg); }
+.lvl-card.c8 { background: var(--text-primary); color: var(--card-bg); }
+.lvl-card.c8 .lvl-num { color: rgba(255,255,255,0.7); }
+.lvl-card.c8 .lvl-blurb { color: rgba(255,255,255,0.85); }
+.lvl-card.c8 .lvl-name { color: var(--card-bg); }
+
+/* =========================================================
+   LEVEL DETAIL SLIDE — used for slides 8-15
+   ========================================================= */
+.level-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: clamp(2rem, 4vw, 4rem);
+    flex: 1;
+    align-items: stretch;
+    margin-top: clamp(0.8rem, 1.5vh, 1.2rem);
+    min-height: 0;
+}
+.level-num {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: clamp(5rem, 14vw, 11rem);
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    color: var(--text-primary);
+    align-self: start;
+}
+.level-num.col-pink     { color: #b3266a; }
+.level-num.col-sage     { color: var(--pill-sage); }
+.level-num.col-violet   { color: var(--pill-violet); }
+.level-num.col-lavender { color: var(--pill-lavender); }
+.level-num.col-cream    { color: #b08a1f; }
+
+.level-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    gap: clamp(0.5rem, 1vh, 0.9rem);
+}
+.level-content .lvl-name-big {
+    font-size: clamp(2.4rem, 5.5vw, 4rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 0.98;
+}
+.level-content .lvl-sub {
+    font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+    color: var(--text-secondary);
+    line-height: 1.45;
+    max-width: 44ch;
+}
+.tools-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(0.4rem, 0.7vw, 0.65rem);
+    margin: clamp(0.4rem, 0.8vh, 0.7rem) 0;
+}
+.tool-badge {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border-radius: 999px;
+    padding: clamp(0.3rem, 0.5vh, 0.4rem) clamp(0.7rem, 1vw, 0.95rem);
+    font-size: clamp(0.78rem, 1vw, 0.92rem);
+    font-weight: 600;
+    font-family: var(--font-mono);
+    letter-spacing: -0.01em;
+}
+.lvl-footer {
+    margin-top: auto;
+    padding-top: clamp(0.6rem, 1.2vh, 1rem);
+    color: var(--text-muted);
+    font-size: clamp(0.85rem, 1.1vw, 1rem);
+    font-style: italic;
+    line-height: 1.45;
+    border-top: 1px dashed rgba(0,0,0,0.12);
+}
+
+/* =========================================================
+   CLOSING SLIDE
+   ========================================================= */
+.closing-stats {
+    display: flex;
+    gap: clamp(0.8rem, 2vw, 2rem);
+    margin: clamp(1.2rem, 2.5vh, 2rem) 0 clamp(1.2rem, 2.5vh, 2rem);
+    flex-wrap: wrap;
+}
+.where-tile {
+    flex: 1;
+    min-width: 180px;
+    padding: clamp(0.9rem, 1.6vw, 1.4rem) clamp(1rem, 1.8vw, 1.6rem);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    background: var(--bg-primary);
+}
+.where-tile .who {
+    font-size: clamp(0.78rem, 1vw, 0.92rem);
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.3rem;
+}
+.where-tile .lvl {
+    font-weight: 800;
+    font-size: clamp(1.2rem, 1.8vw, 1.6rem);
+    color: var(--text-primary);
+}
+.where-tile.t1 { background: var(--pill-mint); }
+.where-tile.t2 { background: var(--pill-pink); }
+.where-tile.t3 { background: var(--pill-lavender); color: var(--card-bg); }
+.where-tile.t3 .who { color: rgba(255,255,255,0.85); }
+.where-tile.t3 .lvl { color: var(--card-bg); }
+
+.cta-block {
+    background: var(--text-primary);
+    color: var(--card-bg);
+    border-radius: clamp(14px, 1.6vw, 20px);
+    padding: clamp(1.1rem, 2vw, 1.6rem) clamp(1.4rem, 2.4vw, 2rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-top: auto;
+}
+.cta-block .cta-eyebrow {
+    font-size: var(--small-size);
+    color: rgba(255,255,255,0.65);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-weight: 600;
+}
+.cta-block .cta-line {
+    font-size: clamp(1.1rem, 1.8vw, 1.55rem);
+    font-weight: 700;
+    line-height: 1.25;
+    max-width: 50ch;
+}
+.cta-block .cta-line em {
+    font-style: italic;
+    color: var(--pill-mint);
+}
+
+/* =========================================================
+   PROGRESS BAR + NAV DOTS + KEYBOARD HINT
+   ========================================================= */
+.progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    width: 0%;
+    background: var(--accent);
+    z-index: 100;
+    transition: width 0.25s linear;
+}
+
+.nav-dots {
+    position: fixed;
+    right: clamp(0.7rem, 1.5vw, 1.4rem);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.5rem, 1vh, 0.8rem);
+    list-style: none;
+}
+.nav-dots a {
+    display: block;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.18);
+    transition: all 0.3s var(--ease);
+    cursor: pointer;
+    border: none;
+    padding: 0;
+}
+.nav-dots a:hover { background: rgba(0,0,0,0.4); }
+.nav-dots a.active {
+    background: var(--text-primary);
+    transform: scale(1.4);
+}
+
+.keyboard-hint {
+    position: fixed;
+    bottom: clamp(0.8rem, 1.5vh, 1.5rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    font-family: var(--font-mono);
+    font-size: clamp(0.7rem, 0.85vw, 0.78rem);
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    opacity: 0.7;
+    pointer-events: none;
+}
+.keyboard-hint kbd {
+    font-family: inherit;
+    background: var(--text-primary);
+    color: var(--card-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin: 0 2px;
+    font-size: 0.85em;
+}
+
+/* In-card footer / corner mark */
+.card-corner {
+    position: absolute;
+    bottom: clamp(1rem, 2vh, 1.6rem);
+    right: clamp(1.5rem, 3vw, 2.5rem);
+    font-family: var(--font-mono);
+    font-size: clamp(0.7rem, 0.85vw, 0.8rem);
+    color: var(--text-muted);
+    z-index: 4;
+}
+
+/* =========================================================
+   LLM LANDSCAPE SLIDE — two-column model provider comparison
+   ========================================================= */
+.model-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(1rem, 2vw, 2rem);
+    margin-top: clamp(0.8rem, 1.6vh, 1.4rem);
+    flex: 1;
+    min-height: 0;
+}
+.model-col {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.35rem, 0.7vh, 0.55rem);
+    min-height: 0;
+}
+.model-col-head {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: clamp(0.75rem, 1vw, 0.9rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+    padding-bottom: clamp(0.3rem, 0.55vh, 0.45rem);
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+    margin-bottom: clamp(0.1rem, 0.25vh, 0.25rem);
+}
+.dot-marker {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    flex: none;
+}
+.model-card {
+    background: var(--bg-primary);
+    border-radius: clamp(8px, 1vw, 12px);
+    padding: clamp(0.45rem, 0.95vh, 0.75rem) clamp(0.8rem, 1.3vw, 1.05rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+}
+.model-card .model-name {
+    font-weight: 700;
+    font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+    line-height: 1.2;
+}
+.model-card .model-maker {
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    line-height: 1.3;
+}
+@media (max-width: 600px) {
+    .model-split { grid-template-columns: 1fr; gap: 0.8rem; }
+}
+
+/* =========================================================
+   OPEN QUESTIONS / DILEMMAS SLIDE — 2x2 grid of dilemma cards
+   ========================================================= */
+.dilemmas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: clamp(0.6rem, 1.2vw, 1.1rem);
+    margin-top: clamp(0.8rem, 1.5vh, 1.3rem);
+    flex: 1;
+    min-height: 0;
+}
+.dilemma-card {
+    background: var(--card-color, var(--bg-primary));
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.85rem, 1.6vw, 1.3rem);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.25rem, 0.5vh, 0.45rem);
+    min-height: 0;
+}
+.dilemma-num {
+    font-family: var(--font-mono);
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    font-weight: 600;
+    color: rgba(0,0,0,0.5);
+    letter-spacing: 0.05em;
+}
+.dilemma-title {
+    font-weight: 800;
+    font-size: clamp(1rem, 1.55vw, 1.35rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+.dilemma-body {
+    font-size: clamp(0.82rem, 1.05vw, 0.98rem);
+    color: var(--text-primary);
+    opacity: 0.78;
+    line-height: 1.4;
+}
+@media (max-width: 600px) {
+    .dilemmas { grid-template-columns: 1fr; grid-template-rows: auto; }
+}
+
+/* =========================================================
+   TIPS-TABLE SLIDE — "Pick the next level" transitions
+   ========================================================= */
+.tips-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: clamp(0.8rem, 1.5vh, 1.3rem);
+    flex: 1;
+    min-height: 0;
+}
+.tips-table th {
+    text-align: left;
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: clamp(0.4rem, 0.8vh, 0.65rem) clamp(0.5rem, 0.8vw, 0.85rem);
+    border-bottom: 2px solid var(--text-primary);
+}
+.tips-table td {
+    font-size: clamp(0.82rem, 1.05vw, 0.98rem);
+    padding: clamp(0.4rem, 0.85vh, 0.7rem) clamp(0.5rem, 0.8vw, 0.85rem);
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+    line-height: 1.4;
+    vertical-align: middle;
+}
+.tips-table tr:last-child td { border-bottom: none; }
+.tips-table td:first-child {
+    white-space: nowrap;
+    width: 1%;
+}
+.tips-table td strong {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.lvl-tag {
+    display: inline-block;
+    background: var(--bg-primary);
+    border-radius: 6px;
+    padding: 0.15rem 0.4rem;
+    font-family: var(--font-mono);
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.arrow-mid {
+    color: var(--text-muted);
+    font-weight: 500;
+    margin: 0 0.25rem;
+}
+
+/* =========================================================
+   FINAL REFLECTION SLIDE — pivot + analogies + punch line
+   ========================================================= */
+.pivot-line {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(1.2rem, 2.4vw, 1.9rem);
+    color: var(--accent);
+    text-align: center;
+    margin: clamp(0.5rem, 1.2vh, 1rem) 0;
+    letter-spacing: -0.01em;
+}
+.analogies {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(0.7rem, 1.4vw, 1.2rem);
+    flex: 1;
+    min-height: 0;
+}
+.analogy-card {
+    background: var(--bg-primary);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.9rem, 1.6vw, 1.3rem);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.3rem, 0.5vh, 0.5rem);
+    min-height: 0;
+}
+.analogy-card:nth-child(2) { background: var(--pill-mint); }
+.analogy-marker {
+    width: clamp(36px, 4.5vw, 56px);
+    height: clamp(20px, 2.5vw, 30px);
+    background: var(--pill-violet);
+    border-radius: 4px;
+    margin-bottom: clamp(0.2rem, 0.4vh, 0.4rem);
+    position: relative;
+}
+.analogy-marker.round {
+    width: clamp(28px, 3.4vw, 42px);
+    height: clamp(28px, 3.4vw, 42px);
+    border-radius: 50%;
+    background: var(--card-bg);
+}
+.analogy-title {
+    font-weight: 800;
+    font-size: clamp(1rem, 1.4vw, 1.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+}
+.analogy-body {
+    font-size: clamp(0.85rem, 1.1vw, 1rem);
+    color: var(--text-primary);
+    opacity: 0.8;
+    line-height: 1.4;
+}
+.punch-line {
+    background: var(--text-primary);
+    color: var(--card-bg);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.9rem, 1.6vw, 1.3rem) clamp(1.1rem, 2vw, 1.6rem);
+    font-size: clamp(0.95rem, 1.25vw, 1.15rem);
+    font-weight: 500;
+    line-height: 1.45;
+    margin-top: clamp(0.7rem, 1.4vh, 1.1rem);
+}
+.punch-line em {
+    font-style: italic;
+    color: var(--pill-mint);
+    font-weight: 600;
+}
+@media (max-width: 600px) {
+    .analogies { grid-template-columns: 1fr; }
+}
+
+/* =========================================================
+   RESOURCES STRIP — small "where to learn" link bar
+   ========================================================= */
+.resources {
+    margin-top: clamp(0.5rem, 1vh, 0.8rem);
+    padding-top: clamp(0.4rem, 0.8vh, 0.6rem);
+    border-top: 1px dashed rgba(0,0,0,0.12);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(0.35rem, 0.7vw, 0.6rem);
+    font-size: clamp(0.75rem, 0.95vw, 0.88rem);
+}
+.res-label {
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: clamp(0.68rem, 0.85vw, 0.78rem);
+    margin-right: 0.25rem;
+}
+.res-link {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    padding: clamp(0.22rem, 0.45vh, 0.35rem) clamp(0.6rem, 0.9vw, 0.8rem);
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: background 0.2s, transform 0.2s;
+    line-height: 1.2;
+}
+.res-link:hover {
+    background: var(--pill-mint);
+    transform: translateY(-1px);
+}
+.res-link .res-tag {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    color: var(--text-muted);
+    margin-right: 0.3em;
+    font-weight: 500;
+}
+
+/* =========================================================
+   "WHAT AI IS BAD AT" SLIDE — hero math card + 3 supporting risks
+   ========================================================= */
+.bad-hero {
+    background: var(--text-primary);
+    color: var(--card-bg);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.9rem, 1.6vw, 1.4rem);
+    margin-top: clamp(0.7rem, 1.4vh, 1.1rem);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.4rem, 0.8vh, 0.6rem);
+}
+.bad-hero-label {
+    font-weight: 800;
+    font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+    letter-spacing: -0.015em;
+    color: var(--pill-cream);
+}
+.bad-hero-body {
+    font-size: clamp(0.9rem, 1.15vw, 1.05rem);
+    opacity: 0.9;
+    line-height: 1.5;
+}
+.bad-rule {
+    background: rgba(255,255,255,0.08);
+    border-left: 3px solid var(--pill-mint);
+    padding: clamp(0.5rem, 1vh, 0.8rem) clamp(0.8rem, 1.3vw, 1rem);
+    border-radius: 4px;
+    font-size: clamp(0.85rem, 1.1vw, 1rem);
+    line-height: 1.45;
+}
+.bad-rule strong {
+    color: var(--pill-mint);
+    font-weight: 700;
+}
+.bad-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(0.5rem, 1vw, 0.9rem);
+    margin-top: clamp(0.6rem, 1.2vh, 1rem);
+    flex: 1;
+    min-height: 0;
+}
+.bad-card {
+    background: var(--bg-primary);
+    border-radius: clamp(10px, 1.2vw, 14px);
+    padding: clamp(0.65rem, 1.2vw, 1rem);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.2rem, 0.4vh, 0.4rem);
+    min-height: 0;
+}
+.bad-num {
+    font-family: var(--font-mono);
+    font-size: clamp(0.7rem, 0.85vw, 0.78rem);
+    font-weight: 600;
+    color: rgba(0,0,0,0.5);
+}
+.bad-title {
+    font-weight: 800;
+    font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+.bad-body {
+    font-size: clamp(0.78rem, 1vw, 0.92rem);
+    color: var(--text-primary);
+    opacity: 0.78;
+    line-height: 1.4;
+}
+@media (max-width: 600px) {
+    .bad-row { grid-template-columns: 1fr; }
+}
+
+/* =========================================================
+   THANK-YOU SLIDE — contact cards (LinkedIn / email / talk)
+   ========================================================= */
+.contact-row {
+    display: flex;
+    gap: clamp(0.6rem, 1.4vw, 1.3rem);
+    margin-top: auto;
+    padding-top: clamp(0.8rem, 1.8vh, 1.8rem);
+    flex-wrap: wrap;
+}
+.contact-card {
+    flex: 1;
+    min-width: clamp(180px, 22vw, 240px);
+    background: var(--bg-primary);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.85rem, 1.5vw, 1.3rem) clamp(1rem, 1.8vw, 1.5rem);
+    text-decoration: none;
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    transition: transform 0.25s var(--ease), background 0.25s;
+}
+.contact-card:hover {
+    background: var(--pill-mint);
+    transform: translateY(-3px);
+}
+.contact-label {
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+.contact-value {
+    font-weight: 700;
+    font-size: clamp(0.95rem, 1.25vw, 1.18rem);
+    font-family: var(--font-mono);
+    word-break: break-all;
+}
+
+</style>
+</head>
+<body>
+
+<!-- Progress bar (top of viewport) -->
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Side navigation dots -->
+<nav class="nav-dots" id="navDots" aria-label="Slide navigation"></nav>
+
+<!-- Keyboard hint footer -->
+<div class="keyboard-hint">
+    <kbd>↑</kbd><kbd>↓</kbd> tai <kbd>välilyönti</kbd> navigoidaksesi
+</div>
+
+<!-- =========================================================
+     SLIDE 1 — TITLE
+     ========================================================= -->
+<section class="slide title-slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-pink); top: 8%; right: 10%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(120px, 15vw, 200px); height: clamp(120px, 15vw, 200px); background: var(--pill-mint); bottom: 10%; left: 6%;"></div>
+
+    <article class="card">
+        <div class="card-inner">
+            <div>
+                <span class="kicker reveal"><span class="dot"></span> Johdanto tekoälyyn · 8 tasoa</span>
+                <h1 class="title reveal">Kysymisestä <span class="accent-mark">orkestrointiin</span>.</h1>
+                <p class="subtitle reveal">Opas heille, jotka tietävät jo mikä ChatGPT on — ja haluavat nähdä kartan loputkin.</p>
+            </div>
+            <div class="footer-bar reveal">
+                <span class="eyebrow">Fredrik Rönnlund · fredu@fredu.com · Kevät 2026</span>
+                <a class="cta">Aloita <span class="arrow">→</span></a>
+            </div>
+        </div>
+        <div class="pills">
+            <div class="pill" style="background: var(--pill-pink); height: clamp(38px, 5.5vh, 55px);"></div>
+            <div class="pill" style="background: var(--pill-mint); height: clamp(70px, 10vh, 100px);"></div>
+            <div class="pill" style="background: var(--pill-sage); height: clamp(110px, 16vh, 160px);"></div>
+            <div class="pill" style="background: var(--pill-lavender); height: clamp(70px, 10vh, 100px);"></div>
+            <div class="pill" style="background: var(--pill-violet); height: clamp(38px, 5.5vh, 55px);"></div>
+        </div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 2 — OUR STARTING POINT
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(220px, 28vw, 380px); height: clamp(220px, 28vw, 380px); background: var(--pill-cream); top: -8%; left: -5%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(160px, 20vw, 260px); height: clamp(160px, 20vw, 260px); background: var(--pill-pink); bottom: -10%; right: 8%;"></div>
+
+    <article class="card">
+        <div style="display: flex; flex-direction: column; justify-content: center; flex: 1;">
+            <span class="kicker k-pink reveal"><span class="dot"></span> Lähtökohtamme</span>
+            <h2 class="statement reveal" style="margin-top: clamp(1rem, 2.5vh, 2rem);">Tuntuu kuin <em>maa</em> liikkuisi.</h2>
+            <p class="lede reveal">Kaksi vuotta sitten tekoäly oli kiva temppu. Tänään sillä tehdään työtä — ja useimmat meistä käyttävät vain pientä murto-osaa siitä mikä on oikeasti mahdollista.</p>
+            <p class="lede reveal" style="font-weight: 600; color: var(--text-primary);">Tänään: kartta siitä missä olet. Ja minne voit mennä seuraavaksi.</p>
+        </div>
+        <div class="card-corner">02</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 3 — ROADMAP (three acts)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-lavender); top: 5%; right: -5%;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> Mitä on edessä</span>
+        <h2 class="head reveal">Kolme näytöstä.</h2>
+        <p class="subtitle reveal">Lyhyt esitelmä kolmessa osassa — missä olemme, mitä tekoäly oikeasti on, ja minne voit mennä seuraavaksi.</p>
+
+        <div class="roadmap stagger">
+            <div class="act reveal">
+                <span class="greek">Näytös I</span>
+                <h3>Lähtökohtamme</h3>
+                <p>Miksi tämä hetki tuntuu erilaiselta — ja miksi kartta on tärkeä.</p>
+            </div>
+            <div class="act reveal">
+                <span class="greek">Näytös II</span>
+                <h3>Perusta</h3>
+                <p>Mitä tekoäly oikeasti on. Miksi neuroverkko on vain hieno regressioviiva.</p>
+            </div>
+            <div class="act reveal">
+                <span class="greek">Näytös III</span>
+                <h3>Kahdeksan tasoa</h3>
+                <p>ChatGPT-kysymyksestä agenttilauman orkestrointiin.</p>
+            </div>
+        </div>
+        <div class="card-corner">03 · kartta</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 4 — AI ≠ LLMs (constellation)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(160px, 20vw, 260px); height: clamp(160px, 20vw, 260px); background: var(--pill-mint); bottom: -8%; left: -5%;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Perusta</span>
+        <div class="split-2 stagger">
+            <div class="left">
+                <h2 class="head reveal">LLM:t ovat vain <span class="accent-mark">yksi laji</span> tekoälyä.</h2>
+                <ul class="bullets reveal">
+                    <li>Olet jutellut <strong>ChatGPT:n</strong> kanssa — se on suuri kielimalli (LLM).</li>
+                    <li>Mutta tekoäly tuottaa myös <strong>kuvia, videota, ääntä, musiikkia, 3D:tä, liikettä</strong>.</li>
+                    <li>Tämän esitelmän pääaihe on <strong>teksti ja koodi</strong> — mutta sen lisäksi on paljon muutakin.</li>
+                </ul>
+            </div>
+            <div class="right reveal-scale reveal">
+                <div class="constellation">
+                    <div class="line l1"></div>
+                    <div class="line l2"></div>
+                    <div class="line l3"></div>
+                    <div class="line l4"></div>
+                    <div class="line l5"></div>
+                    <div class="line l6"></div>
+                    <div class="center-node">Tekoäly</div>
+                    <div class="node n1">Teksti<br><small style="font-weight:500;opacity:.7;">LLM:t</small></div>
+                    <div class="node n2">Kuvat<br><small style="font-weight:500;opacity:.7;">Diffuusio</small></div>
+                    <div class="node n3">Ääni<br><small style="font-weight:500;opacity:.7;">Suno</small></div>
+                    <div class="node n4">Video<br><small style="font-weight:500;opacity:.7;">Sora</small></div>
+                    <div class="node n5">Koodi<br><small style="font-weight:500;opacity:.7;">Codex</small></div>
+                    <div class="node n6">3D<br><small style="font-weight:500;opacity:.7;">NeRF</small></div>
+                </div>
+            </div>
+        </div>
+        <div class="card-corner">04</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 5 — Neural net = correlation diagram
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(200px, 24vw, 320px); height: clamp(200px, 24vw, 320px); background: var(--pill-pink); top: 8%; right: 6%;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Konepellin alla</span>
+        <div class="split-2 stagger" style="align-items: center;">
+            <div class="left reveal-scale reveal" style="display: flex; align-items: center; justify-content: center;">
+                <div class="chart-with-axes">
+                    <div class="y-axis-label">Paino</div>
+                    <div class="chart-col">
+                        <div class="scatter">
+                    <!-- Dots: positioned by left% (height) and bottom% (weight) -->
+                    <div class="dot" style="left: 12%; bottom: 18%;"></div>
+                    <div class="dot" style="left: 18%; bottom: 22%;"></div>
+                    <div class="dot" style="left: 22%; bottom: 30%;"></div>
+                    <div class="dot" style="left: 28%; bottom: 28%;"></div>
+                    <div class="dot" style="left: 32%; bottom: 38%;"></div>
+                    <div class="dot" style="left: 38%; bottom: 42%;"></div>
+                    <div class="dot" style="left: 44%; bottom: 40%;"></div>
+                    <div class="dot" style="left: 50%; bottom: 52%;"></div>
+                    <div class="dot" style="left: 54%; bottom: 48%;"></div>
+                    <div class="dot" style="left: 60%; bottom: 60%;"></div>
+                    <div class="dot" style="left: 66%; bottom: 58%;"></div>
+                    <div class="dot" style="left: 72%; bottom: 70%;"></div>
+                    <div class="dot" style="left: 78%; bottom: 68%;"></div>
+                    <div class="dot" style="left: 84%; bottom: 80%;"></div>
+                    <div class="dot alt" style="left: 16%; bottom: 32%;"></div>
+                    <div class="dot alt" style="left: 30%; bottom: 22%;"></div>
+                    <div class="dot alt" style="left: 56%; bottom: 38%;"></div>
+                    <div class="dot alt" style="left: 70%; bottom: 50%;"></div>
+                    <!-- Line of best fit: tuned to pass through the dot cloud.
+                         Note: rotation is in pixel space; scatter is ~1.17× wider than tall,
+                         so a percent-space slope of 0.86 matches a -37° pixel rotation. -->
+                    <div class="line-fit" style="left: 0%; bottom: 9%; width: 100%; transform: rotate(-37deg);"></div>
+                        </div>
+                        <div class="x-axis-label">Pituus →</div>
+                    </div>
+                </div>
+            </div>
+            <div class="right" style="display: block;">
+                <h2 class="head reveal">Neuroverkko on <span class="accent-mark am-pink">todella hieno regressioviiva</span>.</h2>
+                <ul class="bullets reveal">
+                    <li>Piirrä 100 ihmisen pituus vs. paino. Vedä viiva. Nyt voit <strong>ennustaa</strong> painon pituudesta.</li>
+                    <li>Se on regressio. <strong>Neuroverkko tekee saman asian.</strong></li>
+                    <li>…paitsi että miljoonilla pisteillä ja tuhansilla ulottuvuuksilla.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="card-corner">05</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 6 — At ridiculous scale (stats tiles)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(170px, 21vw, 290px); height: clamp(170px, 21vw, 290px); background: var(--pill-lavender); top: -8%; right: -5%;"></div>
+    <div class="bg-shape float-a" style="width: clamp(120px, 15vw, 200px); height: clamp(120px, 15vw, 200px); background: var(--pill-mint); bottom: 10%; left: 4%;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> Mittakaava</span>
+        <h2 class="head reveal">…paitsi <span class="accent-mark am-lavender">12 288 ulottuvuudessa</span>, miljardeilla esimerkeillä.</h2>
+        <p class="subtitle reveal">Sirontakuvaaja jota et voi piirtää — mutta idea on täysin sama.</p>
+
+        <div class="stats stagger">
+            <div class="stat-tile t1 reveal">
+                <div class="num">12 288<small>ulott.</small></div>
+                <div class="label">Ulottuvuutta yhdessä GPT-3:n sanavektorissa — jokainen opittu merkityksen "piirre".</div>
+            </div>
+            <div class="stat-tile t2 reveal">
+                <div class="num">15T<small>tokenia</small></div>
+                <div class="label">Koulutustekstin paloja — kirjoja, koodia, avointa webiä — joista mallit etsivät kuvioita.</div>
+            </div>
+            <div class="stat-tile t3 reveal">
+                <div class="num">+ Ihmiset</div>
+                <div class="label"><strong>Vahvistusoppiminen ihmispalautteella</strong> (RLHF) — ihmiset arvostelevat mallin vastauksia ja se sopeutuu. Siksi se ei kuulosta sekopäiseltä.</div>
+            </div>
+        </div>
+        <div class="card-corner">06</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 7 — TODAY'S LLM LANDSCAPE
+     Closed (API only) vs open-weight (self-hostable)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-mint); top: -8%; right: -5%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(140px, 17vw, 230px); height: clamp(140px, 17vw, 230px); background: var(--pill-violet); bottom: -8%; left: 4%; opacity: 0.4;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Maisema</span>
+        <h2 class="head reveal">Kuka itse asiassa <span class="accent-mark">rakentaa LLM:iä?</span></h2>
+        <p class="subtitle reveal">Ei-kattava kartta. Suurin jako tänään: suljetut painot (maksullinen API) vs. avoimet painot (aja omilla GPU:illa).</p>
+
+        <div class="model-split stagger">
+            <div class="model-col reveal">
+                <div class="model-col-head"><span class="dot-marker" style="background: var(--pill-violet);"></span> Suljettu · vain API</div>
+                <div class="model-card"><div class="model-name">Claude</div><div class="model-maker">Anthropic</div></div>
+                <div class="model-card"><div class="model-name">ChatGPT (GPT-5)</div><div class="model-maker">OpenAI</div></div>
+                <div class="model-card"><div class="model-name">Gemini</div><div class="model-maker">Google DeepMind</div></div>
+                <div class="model-card"><div class="model-name">Grok</div><div class="model-maker">xAI</div></div>
+            </div>
+            <div class="model-col reveal">
+                <div class="model-col-head"><span class="dot-marker" style="background: var(--pill-mint);"></span> Avoimet painot · itse ajettavissa omalla palvelimella</div>
+                <div class="model-card"><div class="model-name">Llama</div><div class="model-maker">Meta</div></div>
+                <div class="model-card"><div class="model-name">Mistral / Mixtral</div><div class="model-maker">Mistral AI</div></div>
+                <div class="model-card"><div class="model-name">DeepSeek</div><div class="model-maker">DeepSeek (Kiina)</div></div>
+                <div class="model-card"><div class="model-name">Qwen</div><div class="model-maker">Alibaba</div></div>
+                <div class="model-card"><div class="model-name">Gemma</div><div class="model-maker">Google</div></div>
+            </div>
+        </div>
+
+        <div class="card-corner">07 · maisema</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 8 — The 8 Levels (overview grid)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(220px, 26vw, 350px); height: clamp(220px, 26vw, 350px); background: var(--pill-violet); top: -8%; left: -6%; opacity: 0.4;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Kartta</span>
+        <h2 class="head reveal">Kahdeksan tasoa <span class="accent-mark">tekoälyn hyödyntämiseen</span>.</h2>
+        <p class="subtitle reveal">Jokainen taso auttaa sinua enemmän — ja vaatii sinulta enemmän.</p>
+
+        <div class="grid-8 stagger">
+            <div class="lvl-card c1 reveal"><div class="lvl-num">01</div><div><div class="lvl-name">Kysy</div><div class="lvl-blurb">Kysy &amp; vastaa chatbotin kanssa.</div></div></div>
+            <div class="lvl-card c2 reveal"><div class="lvl-num">02</div><div><div class="lvl-name">Luo</div><div class="lvl-blurb">Tuota tekstiä, kuvia, ääntä.</div></div></div>
+            <div class="lvl-card c3 reveal"><div class="lvl-num">03</div><div><div class="lvl-name">Vibekoodaa</div><div class="lvl-blurb">Tekoäly rakentaa kokonaisia järjestelmiä.</div></div></div>
+            <div class="lvl-card c4 reveal"><div class="lvl-num">04</div><div><div class="lvl-name">Kehitä yhdessä</div><div class="lvl-blurb">Tekoäly koodauskumppanina.</div></div></div>
+            <div class="lvl-card c5 reveal"><div class="lvl-num">05</div><div><div class="lvl-name">Upota</div><div class="lvl-blurb">Tekoäly tuotteesi sisällä.</div></div></div>
+            <div class="lvl-card c6 reveal"><div class="lvl-num">06</div><div><div class="lvl-name">Avaa rajapinta</div><div class="lvl-blurb">Sovelluksia ei-ihmisille.</div></div></div>
+            <div class="lvl-card c7 reveal"><div class="lvl-num">07</div><div><div class="lvl-name">Delegoi</div><div class="lvl-blurb">Itsenäiset agentit työssä.</div></div></div>
+            <div class="lvl-card c8 reveal"><div class="lvl-num">08</div><div><div class="lvl-name">Orkestroi</div><div class="lvl-blurb">Agenttialustat pinossasi.</div></div></div>
+        </div>
+        <div class="card-corner">08</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 9 — LEVEL 01 · ASK
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-pink); top: 5%; right: 5%;"></div>
+
+    <article class="card">
+        <span class="kicker k-pink reveal"><span class="dot"></span> Taso 01</span>
+        <div class="level-grid">
+            <div class="level-num col-pink reveal-left reveal">01</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Kysy.</div>
+                <div class="lvl-sub reveal">Kysymyksiä ja vastauksia chatbotin kanssa. Mistä kaikki aloittaa — ja minne useimmat jäävät.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">ChatGPT</span>
+                    <span class="tool-badge">Claude</span>
+                    <span class="tool-badge">Gemini</span>
+                    <span class="tool-badge">Perplexity</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li>"Mikä on Suomen BKT?"</li>
+                    <li>"Miten optimoin verkkosivuston hakukoneille?"</li>
+                    <li>"Kirjoita sähköposti jossa pyydän anteeksi myöhästymistäni."</li>
+                </ul>
+                <div class="lvl-footer reveal">Jo nyt 10× Google-haun tuottavuus — oikeissa tehtävissä.</div>
+            </div>
+        </div>
+        <div class="card-corner">09 · taso 01</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 10 — LEVEL 02 · CREATE
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(200px, 24vw, 320px); height: clamp(200px, 24vw, 320px); background: var(--pill-mint); bottom: -8%; right: -5%;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Taso 02</span>
+        <div class="level-grid">
+            <div class="level-num col-sage reveal-left reveal">02</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Luo.</div>
+                <div class="lvl-sub reveal">Anna tekoälyn tuottaa jotain valmista — pitkää tekstiä, kuvia, podcasteja, esityksiä.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">Copilot</span>
+                    <span class="tool-badge">Nano Banana</span>
+                    <span class="tool-badge">NotebookLM</span>
+                    <span class="tool-badge">Claude</span>
+                    <span class="tool-badge">Suno</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li><strong>Teksti</strong> — blogitekstit, esitykset, briefit, sopimukset.</li>
+                    <li><strong>Kuvat</strong> — mainoskuvat, kuvitukset, mockupit.</li>
+                    <li><strong>Ääni</strong> — tekoälyn lukemat podcastit muistiinpanoistasi.</li>
+                </ul>
+                <div class="lvl-footer reveal">Tuotoksen laatu skaalautuu kehotteen laadun mukana. Taito on osata kysyä hyvin, ei kirjoittaa nopeasti.</div>
+            </div>
+        </div>
+        <div class="card-corner">10 · taso 02</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 11 — LEVEL 03 · VIBECODE
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(170px, 21vw, 280px); height: clamp(170px, 21vw, 280px); background: var(--pill-cream); top: -5%; left: 6%;"></div>
+
+    <article class="card">
+        <span class="kicker k-cream reveal"><span class="dot"></span> Taso 03</span>
+        <div class="level-grid">
+            <div class="level-num col-cream reveal-left reveal">03</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Vibekoodaa.</div>
+                <div class="lvl-sub reveal">Tekoäly rakentaa kokonaisia järjestelmiä — verkkosivuja, CRM:iä, sisäisiä työkaluja. Sinun ei tarvitse olla ohjelmoija.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">Lovable</span>
+                    <span class="tool-badge">Bolt</span>
+                    <span class="tool-badge">v0</span>
+                    <span class="tool-badge">Replit Agent</span>
+                    <span class="tool-badge">Codex</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li>"Rakenna CRM viiden hengen myyntitiimille."</li>
+                    <li>"Aloitussivu koirien trimmausyritykselle, sähköpostikeruulla."</li>
+                    <li>Sinä kerrot <strong>MITÄ</strong>. Tekoäly keksii <strong>MITEN</strong>.</li>
+                </ul>
+                <div class="lvl-footer reveal">Taikaa tyhjältä pöydältä. Hankaluuksia sotkuisissa, jo olemassa olevissa koodikannoissa.</div>
+            </div>
+        </div>
+        <div class="card-corner">11 · taso 03</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 12 — LEVEL 04 · CO-DEVELOP
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(190px, 23vw, 310px); height: clamp(190px, 23vw, 310px); background: var(--pill-lavender); top: 8%; right: -4%; opacity: 0.5;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> Taso 04</span>
+        <div class="level-grid">
+            <div class="level-num col-lavender reveal-left reveal">04</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Kehitä yhdessä.</div>
+                <div class="lvl-sub reveal">Tekoäly koodauskumppanina. Sinä päätät sekä MITÄ että MITEN.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">Claude Code</span>
+                    <span class="tool-badge">Cursor</span>
+                    <span class="tool-badge">Cline</span>
+                    <span class="tool-badge">Copilot</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li>Pikaisista skripteistä → käyttöliittymiin → kokonaisiin sovelluksiin → Dockeriin ja julkaisuun.</li>
+                    <li>Pyydä Claudea lukemaan koodikantasi. <strong>Opit 10× nopeammin.</strong></li>
+                    <li>Sinä omistat arkkitehtuurin. Tekoäly omistaa näppäimistön.</li>
+                </ul>
+                <div class="lvl-footer reveal">Korkeampi katto, korkeampi lattia. Pitää tietää mitä tekee — mutta kasvat siihen.</div>
+            </div>
+        </div>
+        <div class="card-corner">12 · taso 04</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 13 — LEVEL 05 · EMBED
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-violet); top: -6%; right: 8%; opacity: 0.4;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> Taso 05</span>
+        <div class="level-grid">
+            <div class="level-num col-violet reveal-left reveal">05</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Upota.</div>
+                <div class="lvl-sub reveal">Tekoäly tuotteesi sisällä, käyttäjillesi. Ei työkalu jota käytät — työkalu jonka toimitat.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">Notion AI</span>
+                    <span class="tool-badge">Linear AI</span>
+                    <span class="tool-badge">Intercom Fin</span>
+                    <span class="tool-badge">RAG-kuviot</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li>Chat sovelluksesi datalle — "kysy dokkareiltani", "kysy CRM:ältäni".</li>
+                    <li>Konteksti-sidotut avustajat — ne tietävät vain sen mitä kerrot niille.</li>
+                    <li>Söpöstä lisäominaisuudesta <strong>määrittäväksi piirteeksi</strong> monissa tuotteissa.</li>
+                </ul>
+                <div class="lvl-footer reveal">Nyt tekoäly on osa tuotetta, ei vain osa sen rakentamista.</div>
+            </div>
+        </div>
+        <div class="card-corner">13 · taso 05</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 14 — LEVEL 06 · EXPOSE (MCP)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(170px, 21vw, 290px); height: clamp(170px, 21vw, 290px); background: var(--pill-pink); bottom: -8%; left: 6%;"></div>
+
+    <article class="card">
+        <span class="kicker k-pink reveal"><span class="dot"></span> Taso 06</span>
+        <div class="level-grid">
+            <div class="level-num col-pink reveal-left reveal">06</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Avaa rajapinta.</div>
+                <div class="lvl-sub reveal">Rakenna sovelluksia <em>ei-ihmisille</em>. Avaa datasi ja toimintosi muiden tekoälyjen saataville.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">MCP-palvelimet</span>
+                    <span class="tool-badge">Function calling</span>
+                    <span class="tool-badge">Agent APIt</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li>Kuten API — mutta suunniteltu agenttien <strong>löydettäväksi ja päättelyyn</strong>.</li>
+                    <li>Nyt ulkoiset tekoälyt voivat tehdä työtä järjestelmässäsi käyttäjän puolesta.</li>
+                    <li>Webiä rakennetaan uudelleen kahdelle asiakkaalle: <strong>ihmisille</strong> ja <strong>agenteille</strong>.</li>
+                </ul>
+                <div class="lvl-footer reveal">Jos tuotteeseesi ei pääse agentti käsiksi, kahden vuoden päästä sitä ei käytännössä ole.</div>
+            </div>
+        </div>
+        <div class="card-corner">14 · taso 06</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 15 — LEVEL 07 · DELEGATE
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(200px, 24vw, 320px); height: clamp(200px, 24vw, 320px); background: var(--pill-sage); top: -8%; right: -6%; opacity: 0.35;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Taso 07</span>
+        <div class="level-grid">
+            <div class="level-num col-sage reveal-left reveal">07</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Delegoi.</div>
+                <div class="lvl-sub reveal">Itsenäiset agentit jotka toimivat omillaan. Lopetat työn tekemisen — ja joko suunnittelet työntekijän tai asennat valmiin.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">Claude Cowork</span>
+                    <span class="tool-badge">Claude Agent SDK</span>
+                    <span class="tool-badge">OpenAI Operator</span>
+                    <span class="tool-badge">Custom GPTs</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li><strong>Rakenna:</strong> määrittele agentti tekstillä — järjestelmäkehote + työkalut + oikeudet.</li>
+                    <li><strong>Asenna:</strong> <strong>Claude Cowork</strong> asuu työpöydälläsi, koskee tiedostoihisi, sovelluksiisi ja yrityskonnektoreihin (Drive, Gmail, HubSpot…).</li>
+                    <li>"Joka maanantai, katso avoimet diilimme HubSpotissa ja postita yhteenveto minulle CRO:na."</li>
+                </ul>
+                <div class="lvl-footer reveal">Erilainen vipu: ei nopeampi ihminen, vaan väsymätön.</div>
+            </div>
+        </div>
+        <div class="card-corner">15 · taso 07</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 16 — LEVEL 08 · ORCHESTRATE (OpenClaw)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(220px, 26vw, 350px); height: clamp(220px, 26vw, 350px); background: var(--pill-violet); bottom: -10%; left: -5%; opacity: 0.45;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> Taso 08</span>
+        <div class="level-grid">
+            <div class="level-num col-violet reveal-left reveal">08</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Orkestroi.</div>
+                <div class="lvl-sub reveal">Agenttialustat kuten <strong>OpenClaw</strong> — agentit jotka asuvat koneessasi ja muistavat.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">OpenClaw</span>
+                    <span class="tool-badge">Taidot (SKILL.md)</span>
+                    <span class="tool-badge">Signal · Telegram · Discord</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li><strong>Pysyvä muisti</strong> sessioiden yli — ei uusi tuntematon joka kerta.</li>
+                    <li><strong>Taito-järjestelmä</strong> — koottavia kykyjä joita paketoit ja jaat.</li>
+                    <li><strong>Vaihdettava LLM-taustajärjestelmä</strong> — Claude, GPT, DeepSeek, kaikki vaihdettavissa.</li>
+                    <li><strong>Asuu viestisovelluksessasi</strong> — agentti jolle voit lähettää viestin.</li>
+                </ul>
+                <div class="lvl-footer reveal">Agentti joka muistaa, joka tulee jatkuvasti kyvykkäämmäksi, joka on yhden viestin päässä.</div>
+            </div>
+        </div>
+        <div class="card-corner">16 · taso 08</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 17 — WHAT AI IS BAD AT
+     Hero math card + 3 supporting risks
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-cream); top: -8%; left: -5%; opacity: 0.55;"></div>
+    <div class="bg-shape float-b" style="width: clamp(150px, 18vw, 250px); height: clamp(150px, 18vw, 250px); background: var(--pill-pink); bottom: -8%; right: -4%; opacity: 0.45;"></div>
+
+    <article class="card">
+        <span class="kicker k-cream reveal"><span class="dot"></span> Realiteettitarkistus</span>
+        <h2 class="head reveal">Missä tekoäly on <span class="accent-mark am-cream">huono</span>.</h2>
+        <p class="subtitle reveal">Lyhyt lista asioista jotka kannattaa delegoida muualle — yleensä tavalliselle koodille.</p>
+
+        <div class="bad-hero reveal">
+            <div class="bad-hero-label">01 · Matematiikka.</div>
+            <div class="bad-hero-body">LLM:t ennustavat tekstiä. Ne eivät <em>laske</em>. "Paljonko on 15,7 % luvusta 48 329 €?" — vastaus tulee itsevarmasti, usein väärin.</div>
+            <div class="bad-rule">
+                <strong>Nyrkkisääntö:</strong> kaikki deterministinen — summat, kestot, prosentit, valuuttamuunnokset — tulee tehdä laskimella tai skriptillä jonka LLM <em>kirjoittaa itselleen</em>. Älä koskaan luota mallin antamaan myyntiputkesi numeroon, henkilökohtaiseen velkaasi tai siihen kuinka kauan sprintti kestää.
+            </div>
+        </div>
+
+        <div class="bad-row stagger">
+            <div class="bad-card reveal">
+                <div class="bad-num">02</div>
+                <div class="bad-title">Itsevarmuus ≠ oikeellisuus</div>
+                <div class="bad-body">Hallusinoi sujuvasti. Väärässä yhtä tyylikkäästi kuin oikeassa.</div>
+            </div>
+            <div class="bad-card reveal">
+                <div class="bad-num">03</div>
+                <div class="bad-title">Virheiden tiedostaminen</div>
+                <div class="bad-body">Ei tiedä mitä ei tiedä. Harvoin ilmoittaa siitä ilman pyytämistä.</div>
+            </div>
+            <div class="bad-card reveal">
+                <div class="bad-num">04</div>
+                <div class="bad-title">Peruuttamattomat suuret panokset</div>
+                <div class="bad-body">Lakiasiat, terveydenhuolto, taloussitoumukset. Tarkista; älä koskaan delegoi sokkona.</div>
+            </div>
+        </div>
+
+        <div class="card-corner">17 · huonot</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 18 — OPEN QUESTIONS & DILEMMAS
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-pink); top: -8%; right: -5%; opacity: 0.55;"></div>
+    <div class="bg-shape float-b" style="width: clamp(150px, 18vw, 250px); height: clamp(150px, 18vw, 250px); background: var(--pill-cream); bottom: -8%; left: 5%;"></div>
+
+    <article class="card">
+        <span class="kicker k-pink reveal"><span class="dot"></span> Vaikeat osat</span>
+        <h2 class="head reveal">Ja <span class="accent-mark am-pink">avoimet kysymykset</span>.</h2>
+        <p class="subtitle reveal">Asioita joita tämä esitelmä ei ratkaise. Ota ne mukaan.</p>
+
+        <div class="dilemmas stagger">
+            <div class="dilemma-card reveal" style="--card-color: var(--pill-pink);">
+                <div class="dilemma-num">01</div>
+                <div class="dilemma-title">Datasi</div>
+                <div class="dilemma-body">Jokainen kehote on dataa jonka toimittaja näkee. Jotkut kouluttavat sillä, jotkut eivät. Kyse ei ole vain <strong>GDPR:stä</strong> — <strong>IP-omaisuutesi</strong> ja <strong>kriittinen liiketoimintadata</strong> matkustavat jokaisen kutsun mukana.</div>
+            </div>
+            <div class="dilemma-card reveal" style="--card-color: var(--pill-mint);">
+                <div class="dilemma-num">02</div>
+                <div class="dilemma-title">Toimittajalukko</div>
+                <div class="dilemma-body">Huomisen paras malli ei luultavasti ole tämän päivän. Kehotteet, agentit, taidot — <strong>siirrettävyys</strong> on oma suunnittelukurinpitoala.</div>
+            </div>
+            <div class="dilemma-card reveal" style="--card-color: var(--pill-cream);">
+                <div class="dilemma-num">03</div>
+                <div class="dilemma-title">Nopeus vs. älykkyys</div>
+                <div class="dilemma-body">Huippumallit ovat hitaita ja kalliita. Oikeat tuotteet käyttävät <strong>pieniä erikoistuneita malleja</strong> kuumilla poluilla ja kutsuvat huippumalleja vaikeisiin hetkiin.</div>
+            </div>
+            <div class="dilemma-card reveal" style="--card-color: var(--pill-lavender);">
+                <div class="dilemma-num">04</div>
+                <div class="dilemma-title">Yleinen vs. mukautettu</div>
+                <div class="dilemma-body">Huippumalli tietää kaiken huonosti. <strong>Hienosäädetty 7B-malli</strong> tietää oman alueesi loistavasti. Milloin vaihdat?</div>
+            </div>
+        </div>
+
+        <div class="card-corner">18 · avoimet</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 19 — WHERE ARE YOU ON THE MAP
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(220px, 26vw, 350px); height: clamp(220px, 26vw, 350px); background: var(--pill-mint); top: -8%; left: -5%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-pink); bottom: -8%; right: -5%;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Synteesi</span>
+        <h2 class="head reveal">Missä <span class="accent-mark">sinä</span> olet kartalla?</h2>
+
+        <div class="closing-stats stagger">
+            <div class="where-tile t1 reveal">
+                <div class="who">Useimmat ihmiset</div>
+                <div class="lvl">Tasot 01–02</div>
+            </div>
+            <div class="where-tile t2 reveal">
+                <div class="who">Useimmat insinöörit</div>
+                <div class="lvl">Tasot 03–04</div>
+            </div>
+            <div class="where-tile t3 reveal">
+                <div class="who">Pieni vähemmistö</div>
+                <div class="lvl">Tasot 05–08</div>
+            </div>
+        </div>
+
+        <p class="subtitle reveal">Vipu-ero kasvaa. Sisäänajoramppi ei ole koskaan ollut loivempi.</p>
+
+        <div class="cta-block reveal">
+            <span class="cta-eyebrow">Sinun siirtosi</span>
+            <span class="cta-line">Valitse seuraava taso. Käytä siellä <em>neljä tuntia tällä viikolla.</em></span>
+        </div>
+        <div class="card-corner">19 · missä</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 20 — PICK THE NEXT LEVEL (TIPS TABLE)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(170px, 20vw, 280px); height: clamp(170px, 20vw, 280px); background: var(--pill-lavender); top: -6%; right: -4%; opacity: 0.4;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> Miten kavutaan</span>
+        <h2 class="head reveal">Valitse <span class="accent-mark am-lavender">seuraava taso</span>.</h2>
+        <p class="subtitle reveal">Tönäisy pienimpään konkreettiseen askeleeseen jonka voit ottaa tällä viikolla.</p>
+
+        <table class="tips-table reveal">
+            <thead>
+                <tr>
+                    <th>Mistä → Mihin</th>
+                    <th>Pienin seuraava askel</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span class="lvl-tag">01</span><span class="arrow-mid">→</span><span class="lvl-tag">02</span></td>
+                    <td><strong>Luo.</strong> Lopeta kysyminen — pyydä valmista. "Kirjoita 600-sanainen artikkeli lämpöpumpuista."</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">02</span><span class="arrow-mid">→</span><span class="lvl-tag">03</span></td>
+                    <td><strong>Vibekoodaa.</strong> Avaa Lovable tai Bolt. Kuvaile pieni sovellus jota oikeasti käyttäisit. Toimita illalla.</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">03</span><span class="arrow-mid">→</span><span class="lvl-tag">04</span></td>
+                    <td><strong>Kehitä yhdessä.</strong> Avaa Claude Code oikeassa repossa. Pyydä sitä lukemaan koodikanta ennen kuin muutat mitään.</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">04</span><span class="arrow-mid">→</span><span class="lvl-tag">05</span></td>
+                    <td><strong>Upota.</strong> Lisää "kysy dokkareiltani" -chat yhdelle tuotteesi näytölle.</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">05</span><span class="arrow-mid">→</span><span class="lvl-tag">06</span></td>
+                    <td><strong>Avaa rajapinta.</strong> Käärä yksi API:istasi MCP-palvelimeksi. Kokeile Claudesta.</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">06</span><span class="arrow-mid">→</span><span class="lvl-tag">07</span></td>
+                    <td><strong>Delegoi.</strong> Määrittele yksi agentti tekstillä ja aikataululla. Anna sen pyöriä viikon. Lue sen lokit.</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">07</span><span class="arrow-mid">→</span><span class="lvl-tag">08</span></td>
+                    <td><strong>Orkestroi.</strong> Asenna OpenClaw. Anna sille taito. Lähetä viesti puhelimellasi.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="resources reveal">
+            <span class="res-label">Mistä oppia</span>
+            <a class="res-link" href="https://anthropic.skilljar.com/" target="_blank" rel="noopener"><span class="res-tag">kurssi</span>Anthropic Academy</a>
+            <a class="res-link" href="https://www.deeplearning.ai/" target="_blank" rel="noopener"><span class="res-tag">kurssi</span>DeepLearning.AI</a>
+            <a class="res-link" href="https://www.dwarkesh.com/" target="_blank" rel="noopener"><span class="res-tag">podi</span>Dwarkesh</a>
+            <a class="res-link" href="https://www.youtube.com/@TwoMinutePapers" target="_blank" rel="noopener"><span class="res-tag">yt</span>Two Minute Papers</a>
+            <a class="res-link" href="https://www.youtube.com/@aiadvantage" target="_blank" rel="noopener"><span class="res-tag">yt</span>The AI Advantage</a>
+        </div>
+
+        <div class="card-corner">20 · valitse</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 21 — ...AND YET (FINAL REFLECTION)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(200px, 24vw, 320px); height: clamp(200px, 24vw, 320px); background: var(--pill-cream); top: -8%; right: -4%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(160px, 19vw, 260px); height: clamp(160px, 19vw, 260px); background: var(--pill-mint); bottom: -8%; left: -4%; opacity: 0.5;"></div>
+
+    <article class="card">
+        <span class="kicker k-cream reveal"><span class="dot"></span> Vielä viimeinen</span>
+        <h2 class="head reveal"><span class="accent-mark am-cream">Keskimääräisen ennustuskoneen</span> harha.</h2>
+        <p class="subtitle reveal">Kyllä — LLM on "vain" ennustuskone. Se ei löydä tarkkaa vastausta; se löytää todennäköisimmän. Sama kuin se viiva sirontakuvaajassamme.</p>
+
+        <div class="pivot-line reveal">…ja silti.</div>
+
+        <div class="analogies stagger">
+            <div class="analogy-card reveal">
+                <div class="analogy-marker"></div>
+                <div class="analogy-title">Merikontti</div>
+                <div class="analogy-body">Ei täydellinen jokaiselle rahdille. Muotoili uudelleen maailmankaupan ja satamien ympärille kasvaneet kaupungit.</div>
+            </div>
+            <div class="analogy-card reveal">
+                <div class="analogy-marker round"></div>
+                <div class="analogy-title">Sääennuste</div>
+                <div class="analogy-body">Väärässä 15–20 % ajasta. Muutti matkustamisen, ruoantuotannon, uusiutuvan energian ja sen miten rakensimme kaupunkeja.</div>
+            </div>
+        </div>
+
+        <div class="punch-line reveal">
+            Keskimääräiset ennustuskoneet ovat <em>vain</em> sitä. Ja ne suunnittelevat jo uudelleen kaiken mitä teemme — mukaan lukien seuraavat merikontit ja seuraavat sääennustusmallit. Kuvittele mitä niistä voi tulla, kun ne alkavat parantaa omia suunnitelmiaan!
+        </div>
+
+        <div class="card-corner">21 · lopulta</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 22 — THANK YOU
+     Bookends the title slide; pills + contact cards
+     ========================================================= -->
+<section class="slide title-slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-mint); top: 8%; left: 8%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(140px, 17vw, 230px); height: clamp(140px, 17vw, 230px); background: var(--pill-pink); bottom: 12%; right: 10%;"></div>
+
+    <article class="card">
+        <div class="card-inner">
+            <div>
+                <span class="kicker reveal"><span class="dot"></span> Loppu</span>
+                <h1 class="title reveal">Kiitos <span class="accent-mark">sinulle</span>.</h1>
+                <p class="subtitle reveal">Kysymyksiä, vastaväitteitä, sotatarinoita — kaikki tervetulleita. Ota yhteyttä alla missä tahansa.</p>
+            </div>
+
+            <div class="contact-row reveal">
+                <a class="contact-card" href="https://www.linkedin.com/in/fredu/" target="_blank" rel="noopener">
+                    <span class="contact-label">LinkedIn</span>
+                    <span class="contact-value">linkedin.com/in/fredu</span>
+                </a>
+                <div class="contact-card">
+                    <span class="contact-label">Sähköposti</span>
+                    <span class="contact-value">fredu@fredu.com</span>
+                </div>
+                <div class="contact-card">
+                    <span class="contact-label">Tekijä</span>
+                    <span class="contact-value">Fredrik Rönnlund</span>
+                </div>
+            </div>
+        </div>
+        <div class="pills">
+            <div class="pill" style="background: var(--pill-violet); height: clamp(38px, 5.5vh, 55px);"></div>
+            <div class="pill" style="background: var(--pill-lavender); height: clamp(70px, 10vh, 100px);"></div>
+            <div class="pill" style="background: var(--pill-sage); height: clamp(110px, 16vh, 160px);"></div>
+            <div class="pill" style="background: var(--pill-mint); height: clamp(70px, 10vh, 100px);"></div>
+            <div class="pill" style="background: var(--pill-pink); height: clamp(38px, 5.5vh, 55px);"></div>
+        </div>
+        <div class="card-corner">22 · kiitos</div>
+    </article>
+</section>
+
+<script>
+/* =========================================================
+   SLIDE PRESENTATION CONTROLLER
+   - Intersection observer adds .visible (drives CSS reveals)
+   - Keyboard nav: arrows / space / pgup / pgdn / home / end
+   - Touch swipe nav
+   - Progress bar + nav dots
+   ========================================================= */
+class SlidePresentation {
+    constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.current = 0;
+        this.progressBar = document.getElementById('progressBar');
+        this.navDots = document.getElementById('navDots');
+
+        this.setupNavDots();
+        this.setupIntersectionObserver();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.updateProgress();
+    }
+
+    /* Add .visible to slides as they enter the viewport */
+    setupIntersectionObserver() {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && entry.intersectionRatio > 0.5) {
+                    entry.target.classList.add('visible');
+                    const idx = this.slides.indexOf(entry.target);
+                    if (idx >= 0) {
+                        this.current = idx;
+                        this.updateActiveDot();
+                        this.updateProgress();
+                    }
+                }
+            });
+        }, { threshold: [0.5] });
+        this.slides.forEach(s => observer.observe(s));
+
+        // First slide visible immediately
+        this.slides[0].classList.add('visible');
+    }
+
+    /* Keyboard navigation */
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            switch (e.key) {
+                case 'ArrowDown':
+                case 'ArrowRight':
+                case 'PageDown':
+                case ' ':
+                    e.preventDefault();
+                    this.go(this.current + 1);
+                    break;
+                case 'ArrowUp':
+                case 'ArrowLeft':
+                case 'PageUp':
+                    e.preventDefault();
+                    this.go(this.current - 1);
+                    break;
+                case 'Home':
+                    e.preventDefault();
+                    this.go(0);
+                    break;
+                case 'End':
+                    e.preventDefault();
+                    this.go(this.slides.length - 1);
+                    break;
+            }
+        });
+    }
+
+    /* Touch swipe (vertical) */
+    setupTouchNav() {
+        let touchStartY = 0;
+        let touchEndY = 0;
+        document.addEventListener('touchstart', (e) => {
+            touchStartY = e.changedTouches[0].screenY;
+        }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            touchEndY = e.changedTouches[0].screenY;
+            const diff = touchStartY - touchEndY;
+            if (Math.abs(diff) > 50) {
+                if (diff > 0) this.go(this.current + 1);
+                else this.go(this.current - 1);
+            }
+        }, { passive: true });
+    }
+
+    /* Build navigation dots — one per slide */
+    setupNavDots() {
+        // Always clear before building so re-opening saved files doesn't duplicate
+        this.navDots.innerHTML = '';
+        this.slides.forEach((slide, i) => {
+            const dot = document.createElement('a');
+            dot.setAttribute('role', 'button');
+            dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+            if (i === 0) dot.classList.add('active');
+            dot.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.go(i);
+            });
+            this.navDots.appendChild(dot);
+        });
+    }
+
+    /* Scroll to a specific slide */
+    go(index) {
+        if (index < 0 || index >= this.slides.length) return;
+        this.slides[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    /* Highlight current dot */
+    updateActiveDot() {
+        const dots = this.navDots.children;
+        for (let i = 0; i < dots.length; i++) {
+            dots[i].classList.toggle('active', i === this.current);
+        }
+    }
+
+    /* Top progress bar */
+    updateProgress() {
+        const pct = ((this.current) / (this.slides.length - 1)) * 100;
+        this.progressBar.style.width = `${pct}%`;
+    }
+}
+
+// Boot once DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => new SlidePresentation());
+} else {
+    new SlidePresentation();
+}
+</script>
+</body>
+</html>

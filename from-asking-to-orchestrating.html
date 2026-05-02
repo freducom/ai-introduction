@@ -1463,8 +1463,10 @@ ul.bullets.compact li { font-size: clamp(0.88rem, 1.15vw, 1.05rem); }
                     <div class="dot alt" style="left: 30%; bottom: 22%;"></div>
                     <div class="dot alt" style="left: 56%; bottom: 38%;"></div>
                     <div class="dot alt" style="left: 70%; bottom: 50%;"></div>
-                    <!-- Line of best fit: drawn from bottom-left up through the dot cloud -->
-                    <div class="line-fit" style="left: 6%; bottom: 14%; width: 100%; transform: rotate(-38deg);"></div>
+                    <!-- Line of best fit: tuned to pass through the dot cloud.
+                         Note: rotation is in pixel space; scatter is ~1.17× wider than tall,
+                         so a percent-space slope of 0.86 matches a -37° pixel rotation. -->
+                    <div class="line-fit" style="left: 0%; bottom: 9%; width: 100%; transform: rotate(-37deg);"></div>
                         </div>
                         <div class="x-axis-label">Height →</div>
                     </div>

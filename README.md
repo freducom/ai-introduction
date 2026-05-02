@@ -8,6 +8,8 @@ A conference talk on the eight levels of leveraging AI, by **Fredrik Rönnlund**
 
 A single self-contained HTML presentation: [`from-asking-to-orchestrating.html`](from-asking-to-orchestrating.html). No build, no `npm install`, no dependencies. Open it in any modern browser.
 
+A Finnish-language mirror is also available: [`from-asking-to-orchestrating-fi.html`](from-asking-to-orchestrating-fi.html) — kept in sync with the English version.
+
 ## How to view
 
 ```bash
