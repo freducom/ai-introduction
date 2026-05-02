@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>From Asking to Orchestrating — An Introduction to AI</title>
+<meta name="description" content="A friendly field guide to the eight levels of leveraging AI.">
+
+<!-- Favicon: inline SVG of a scatter plot + line of best fit —
+     the deck's central visual metaphor (the "average prediction machine"). -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23c8d9e6'/><circle cx='9' cy='22' r='2.5' fill='%237c6aad'/><circle cx='17' cy='16' r='2.5' fill='%237c6aad'/><circle cx='25' cy='10' r='2.5' fill='%237c6aad'/><line x1='5' y1='26' x2='28' y2='6' stroke='%235a7c6a' stroke-width='2.5' stroke-linecap='round'/></svg>">
+
+<!-- =========================================================
+     FONTS — Plus Jakarta Sans (display + body)
+     ========================================================= -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* =========================================================
+   THEME — change here to re-skin the entire deck
+   ========================================================= */
+:root {
+    /* Pastel Geometry palette */
+    --bg-primary: #c8d9e6;
+    --bg-secondary: #b9cdde;
+    --card-bg: #faf9f7;
+    --text-primary: #1a1a1a;
+    --text-secondary: #5a6470;
+    --text-muted: #8b95a3;
+
+    /* Accent pills (rotated across levels) */
+    --pill-pink:     #f0b4d4;
+    --pill-mint:     #a8d4c4;
+    --pill-sage:     #5a7c6a;
+    --pill-lavender: #9b8dc4;
+    --pill-violet:   #7c6aad;
+    --pill-cream:    #ffe6a7;
+
+    --accent: #5a7c6a; /* sage — primary call-to-action color */
+
+    /* Typography */
+    --font-display: 'Plus Jakarta Sans', sans-serif;
+    --font-body:    'Plus Jakarta Sans', sans-serif;
+    --font-mono:    'JetBrains Mono', ui-monospace, monospace;
+
+    --title-size:    clamp(2.4rem, 6.5vw, 5.2rem);
+    --h2-size:       clamp(1.8rem, 4.5vw, 3.4rem);
+    --h3-size:       clamp(1.1rem, 2vw, 1.6rem);
+    --body-size:     clamp(0.95rem, 1.3vw, 1.2rem);
+    --small-size:    clamp(0.75rem, 0.95vw, 0.9rem);
+    --kicker-size:   clamp(0.7rem, 0.9vw, 0.82rem);
+
+    /* Spacing */
+    --slide-padding: clamp(1.5rem, 4vw, 3.5rem);
+    --card-padding:  clamp(1.75rem, 4vw, 4rem);
+    --content-gap:   clamp(1rem, 2vw, 2rem);
+
+    /* Animation */
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --duration: 0.7s;
+}
+
+/* =========================================================
+   VIEWPORT-BASE — mandatory for slide fitting
+   ========================================================= */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+    height: 100%;
+    overflow-x: hidden;
+}
+
+html {
+    scroll-snap-type: y mandatory;
+    scroll-behavior: smooth;
+}
+
+body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: var(--body-size);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.slide {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    scroll-snap-align: start;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: var(--slide-padding);
+}
+
+/* Short viewports */
+@media (max-height: 700px) {
+    :root {
+        --slide-padding: clamp(0.75rem, 3vw, 2rem);
+        --card-padding:  clamp(1rem, 3vw, 2.5rem);
+        --title-size:    clamp(1.6rem, 5vw, 3.2rem);
+        --h2-size:       clamp(1.3rem, 3.5vw, 2.4rem);
+    }
+}
+@media (max-height: 600px) {
+    :root {
+        --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+        --card-padding:  clamp(0.75rem, 2.5vw, 1.5rem);
+        --title-size:    clamp(1.3rem, 4vw, 2.2rem);
+        --body-size:     clamp(0.8rem, 1.1vw, 1rem);
+    }
+    .nav-dots, .keyboard-hint { display: none; }
+}
+@media (max-width: 600px) {
+    .grid-8 { grid-template-columns: 1fr 1fr !important; }
+    .level-grid { grid-template-columns: 1fr !important; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+    html { scroll-behavior: auto; }
+    .reveal, .reveal-scale, .reveal-left, .reveal-right { opacity: 1 !important; transform: none !important; filter: none !important; }
+}
+
+/* =========================================================
+   ATMOSPHERIC BACKGROUND SHAPES
+   Soft floating pastel circles behind every slide for depth
+   ========================================================= */
+.bg-shape {
+    position: absolute;
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.55;
+}
+.bg-shape.float-a { animation: float-a 14s ease-in-out infinite; }
+.bg-shape.float-b { animation: float-b 18s ease-in-out -4s infinite; }
+@keyframes float-a {
+    0%,100% { transform: translate(0,0); }
+    50%     { transform: translate(20px,-20px); }
+}
+@keyframes float-b {
+    0%,100% { transform: translate(0,0); }
+    50%     { transform: translate(-25px,15px); }
+}
+
+/* =========================================================
+   THE CARD — the core visual container
+   White rounded panel that sits on the pastel background
+   ========================================================= */
+.card {
+    position: relative;
+    z-index: 2;
+    background: var(--card-bg);
+    border-radius: clamp(20px, 2.5vw, 32px);
+    width: 100%;
+    max-width: clamp(720px, 95vw, 1720px);
+    height: clamp(420px, 92vh, 980px);
+    box-shadow: 0 30px 80px rgba(20, 30, 50, 0.18),
+                0 6px 18px rgba(20, 30, 50, 0.08);
+    padding: var(--card-padding);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Vertical pills attached to the card's right edge */
+.pills {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(7px, 0.9vh, 12px);
+    align-items: flex-end;
+    z-index: 3;
+}
+.pill {
+    width: clamp(18px, 2vw, 28px);
+    border-radius: clamp(9px, 1vw, 14px) 0 0 clamp(9px, 1vw, 14px);
+    opacity: 0;
+    transform: translateX(20px);
+}
+.slide.visible .pill { animation: pillIn 0.6s var(--ease) forwards; }
+.slide.visible .pill:nth-child(1) { animation-delay: 0.55s; }
+.slide.visible .pill:nth-child(2) { animation-delay: 0.65s; }
+.slide.visible .pill:nth-child(3) { animation-delay: 0.75s; }
+.slide.visible .pill:nth-child(4) { animation-delay: 0.85s; }
+.slide.visible .pill:nth-child(5) { animation-delay: 0.95s; }
+@keyframes pillIn { to { opacity: 1; transform: translateX(0); } }
+
+/* =========================================================
+   TYPOGRAPHY PRIMITIVES
+   ========================================================= */
+.kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: clamp(0.35rem, 0.6vh, 0.5rem) clamp(0.85rem, 1.4vw, 1.1rem);
+    background: var(--pill-mint);
+    color: var(--text-primary);
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: var(--kicker-size);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    width: fit-content;
+}
+.kicker .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+.kicker.k-pink     { background: var(--pill-pink); }
+.kicker.k-mint     { background: var(--pill-mint); }
+.kicker.k-lavender { background: var(--pill-lavender); }
+.kicker.k-cream    { background: var(--pill-cream); }
+.kicker.k-pink .dot     { background: #b3266a; }
+.kicker.k-lavender .dot { background: var(--pill-violet); }
+.kicker.k-cream .dot    { background: #b08a1f; }
+
+h1.title {
+    font-weight: 800;
+    font-size: var(--title-size);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    max-width: 16ch;
+    margin: clamp(0.9rem, 2vh, 1.6rem) 0 clamp(1rem, 2vh, 1.4rem);
+}
+h2.head {
+    font-weight: 800;
+    font-size: var(--h2-size);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    margin: clamp(0.8rem, 1.8vh, 1.4rem) 0 clamp(0.7rem, 1.4vh, 1.2rem);
+    max-width: 22ch;
+}
+/* "Highlighter" effect — uses a background gradient so the text stays
+   inline (wraps naturally across lines) and each wrapped line gets its
+   own highlight via box-decoration-break. */
+.accent-mark {
+    color: var(--accent);
+    background-image: linear-gradient(180deg, transparent 65%, var(--pill-mint) 65%);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0 0.05em;
+}
+.accent-mark.am-pink     { background-image: linear-gradient(180deg, transparent 65%, var(--pill-pink) 65%); }
+.accent-mark.am-lavender { background-image: linear-gradient(180deg, transparent 65%, var(--pill-lavender) 65%); color: var(--pill-violet); }
+.accent-mark.am-cream    { background-image: linear-gradient(180deg, transparent 65%, var(--pill-cream) 65%); }
+
+.subtitle {
+    font-size: clamp(1rem, 1.45vw, 1.3rem);
+    color: var(--text-secondary);
+    line-height: 1.5;
+    max-width: 56ch;
+    font-weight: 400;
+}
+.eyebrow {
+    font-size: var(--small-size);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-weight: 600;
+}
+
+/* =========================================================
+   REVEAL ANIMATIONS — CSS, triggered by .visible on slide
+   ========================================================= */
+.reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity var(--duration) var(--ease),
+                transform var(--duration) var(--ease);
+}
+.slide.visible .reveal { opacity: 1; transform: translateY(0); }
+
+.reveal-scale {
+    opacity: 0;
+    transform: scale(0.94);
+    transition: opacity var(--duration) var(--ease),
+                transform var(--duration) var(--ease);
+}
+.slide.visible .reveal-scale { opacity: 1; transform: scale(1); }
+
+.reveal-left {
+    opacity: 0;
+    transform: translateX(-30px);
+    transition: opacity var(--duration) var(--ease),
+                transform var(--duration) var(--ease);
+}
+.slide.visible .reveal-left { opacity: 1; transform: translateX(0); }
+
+/* Staggered reveal for sequential children */
+.slide.visible .stagger > *:nth-child(1) { transition-delay: 0.10s; }
+.slide.visible .stagger > *:nth-child(2) { transition-delay: 0.20s; }
+.slide.visible .stagger > *:nth-child(3) { transition-delay: 0.30s; }
+.slide.visible .stagger > *:nth-child(4) { transition-delay: 0.40s; }
+.slide.visible .stagger > *:nth-child(5) { transition-delay: 0.50s; }
+.slide.visible .stagger > *:nth-child(6) { transition-delay: 0.60s; }
+.slide.visible .stagger > *:nth-child(7) { transition-delay: 0.70s; }
+.slide.visible .stagger > *:nth-child(8) { transition-delay: 0.80s; }
+
+/* =========================================================
+   TITLE SLIDE
+   ========================================================= */
+.title-slide .card-inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.title-slide .footer-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+    padding-top: clamp(0.8rem, 2vh, 1.6rem);
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+.cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: clamp(0.6rem, 1vh, 0.85rem) clamp(1.2rem, 2vw, 1.8rem);
+    background: var(--text-primary);
+    color: var(--card-bg);
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: clamp(0.85rem, 1.1vw, 1rem);
+    text-decoration: none;
+}
+.cta .arrow { display: inline-block; transition: transform 0.3s; }
+.cta:hover .arrow { transform: translateX(4px); }
+
+/* =========================================================
+   STARTING-POINT SLIDE — large statement
+   ========================================================= */
+.statement {
+    font-weight: 800;
+    font-size: clamp(2.2rem, 6vw, 4.8rem);
+    line-height: 1.0;
+    letter-spacing: -0.025em;
+    max-width: 18ch;
+    color: var(--text-primary);
+}
+.statement em {
+    font-style: italic;
+    font-weight: 500;
+    color: var(--accent);
+}
+.lede {
+    font-size: clamp(1.05rem, 1.6vw, 1.4rem);
+    color: var(--text-secondary);
+    line-height: 1.55;
+    max-width: 50ch;
+    margin-top: clamp(1rem, 2vh, 2rem);
+}
+
+/* =========================================================
+   ROADMAP SLIDE — three columns (Act I / II / III)
+   ========================================================= */
+.roadmap {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(1rem, 2vw, 2rem);
+    margin-top: clamp(1.2rem, 3vh, 2rem);
+    flex: 1;
+}
+.act {
+    border-top: 3px solid var(--text-primary);
+    padding-top: clamp(0.9rem, 1.6vh, 1.4rem);
+    display: flex;
+    flex-direction: column;
+}
+.act .greek {
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+.act .latin {
+    font-style: italic;
+    color: var(--accent);
+    font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+    margin-bottom: clamp(0.6rem, 1vh, 1rem);
+}
+.act h3 {
+    font-size: clamp(1.3rem, 2.4vw, 2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: clamp(0.5rem, 1vh, 0.9rem);
+}
+.act p {
+    color: var(--text-secondary);
+    font-size: clamp(0.9rem, 1.15vw, 1.05rem);
+    line-height: 1.5;
+}
+.act:nth-child(1) { border-color: var(--pill-pink); }
+.act:nth-child(2) { border-color: var(--pill-mint); }
+.act:nth-child(3) { border-color: var(--pill-violet); }
+.act:nth-child(1) .latin { color: #b3266a; }
+.act:nth-child(2) .latin { color: var(--pill-sage); }
+.act:nth-child(3) .latin { color: var(--pill-violet); }
+
+/* =========================================================
+   AI ≠ LLMs SLIDE — constellation visual
+   ========================================================= */
+.split-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(1.5rem, 3vw, 3rem);
+    flex: 1;
+    align-items: center;
+    margin-top: clamp(1rem, 2vh, 1.5rem);
+}
+.split-2 .left { min-width: 0; }
+.split-2 .right { min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; }
+
+.constellation {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.1 / 1;
+    max-height: 60vh;
+}
+.constellation .center-node {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: clamp(70px, 11vw, 130px);
+    height: clamp(70px, 11vw, 130px);
+    border-radius: 50%;
+    background: var(--text-primary);
+    color: var(--card-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: clamp(0.9rem, 1.4vw, 1.2rem);
+    text-align: center;
+    line-height: 1;
+    z-index: 2;
+}
+.constellation .node {
+    position: absolute;
+    width: clamp(60px, 9vw, 110px);
+    height: clamp(60px, 9vw, 110px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-weight: 700;
+    font-size: clamp(0.7rem, 0.95vw, 0.9rem);
+    color: var(--text-primary);
+    line-height: 1.05;
+    padding: 0.4rem;
+    z-index: 2;
+    box-shadow: 0 6px 20px rgba(20,30,50,0.12);
+}
+.constellation .node.n1 { top: 6%;  left: 10%; background: var(--pill-pink); }
+.constellation .node.n2 { top: 6%;  right: 10%; background: var(--pill-mint); }
+.constellation .node.n3 { bottom: 6%; left: 10%; background: var(--pill-cream); }
+.constellation .node.n4 { bottom: 6%; right: 10%; background: var(--pill-lavender); }
+.constellation .node.n5 { top: 50%; left: -2%; transform: translateY(-50%); background: var(--pill-violet); color: var(--card-bg); }
+.constellation .node.n6 { top: 50%; right: -2%; transform: translateY(-50%); background: var(--pill-sage); color: var(--card-bg); }
+.constellation .line {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 1px;
+    height: 38%;
+    background: linear-gradient(to bottom, var(--text-primary), transparent);
+    transform-origin: top center;
+    z-index: 1;
+    opacity: 0.25;
+}
+.constellation .l1 { transform: translate(-50%, 0) rotate(-135deg); }
+.constellation .l2 { transform: translate(-50%, 0) rotate(135deg); }
+.constellation .l3 { transform: translate(-50%, 0) rotate(-45deg); }
+.constellation .l4 { transform: translate(-50%, 0) rotate(45deg); }
+.constellation .l5 { transform: translate(-50%, 0) rotate(-90deg); }
+.constellation .l6 { transform: translate(-50%, 0) rotate(90deg); }
+
+ul.bullets {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.6rem, 1.2vh, 1rem);
+    margin-top: clamp(0.8rem, 1.5vh, 1.2rem);
+}
+ul.bullets li {
+    /* Block layout (NOT flex) so inline <strong> doesn't get treated as
+       a separate flex column. Bullet dot is positioned absolutely. */
+    position: relative;
+    padding-left: 1.4rem;
+    font-size: clamp(0.95rem, 1.25vw, 1.15rem);
+    color: var(--text-primary);
+    line-height: 1.45;
+}
+ul.bullets li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+ul.bullets li strong { font-weight: 700; }
+ul.bullets.compact li { font-size: clamp(0.88rem, 1.15vw, 1.05rem); }
+
+/* =========================================================
+   SCATTER PLOT SLIDE — the neural-net-as-correlation
+   ========================================================= */
+/* Chart wrapper: Y-label as a vertical column on the left,
+   then the plot, then the X-label below. */
+.chart-with-axes {
+    display: flex;
+    gap: clamp(0.4rem, 0.8vw, 0.8rem);
+    width: 100%;
+    aspect-ratio: 1.15 / 1;
+    max-height: 60vh;
+}
+.chart-col {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: clamp(0.3rem, 0.6vh, 0.5rem);
+}
+.y-axis-label, .x-axis-label {
+    font-size: clamp(0.7rem, 0.9vw, 0.85rem);
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+}
+.y-axis-label {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    text-align: center;
+    flex: none;
+    padding: 0.3rem 0;
+}
+.x-axis-label {
+    text-align: center;
+    flex: none;
+}
+.scatter {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: linear-gradient(180deg, transparent, rgba(168,212,196,0.08));
+    border-left: 2px solid var(--text-primary);
+    border-bottom: 2px solid var(--text-primary);
+}
+.scatter .dot {
+    position: absolute;
+    width: clamp(8px, 1vw, 12px);
+    height: clamp(8px, 1vw, 12px);
+    border-radius: 50%;
+    background: var(--pill-violet);
+    transform: translate(-50%, 50%);
+    opacity: 0.85;
+}
+.scatter .dot.alt { background: var(--pill-pink); }
+.scatter .line-fit {
+    position: absolute;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    transform-origin: left center;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.6);
+}
+
+/* =========================================================
+   STATS SLIDE — three big stat tiles
+   ========================================================= */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(1rem, 2vw, 1.8rem);
+    margin-top: clamp(1.2rem, 3vh, 2rem);
+    flex: 1;
+    align-content: center;
+}
+.stat-tile {
+    background: var(--bg-primary);
+    border-radius: clamp(14px, 1.6vw, 20px);
+    padding: clamp(1.2rem, 2.2vw, 2rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 0;
+}
+.stat-tile .num {
+    font-weight: 800;
+    font-size: clamp(2rem, 4.5vw, 3.6rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+}
+.stat-tile .num small {
+    font-size: 0.45em;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-left: 0.25em;
+}
+.stat-tile .label {
+    font-size: clamp(0.85rem, 1.1vw, 1rem);
+    color: var(--text-secondary);
+    font-weight: 500;
+    line-height: 1.4;
+}
+.stat-tile.t1 { background: var(--pill-pink); }
+.stat-tile.t2 { background: var(--pill-mint); }
+.stat-tile.t3 { background: var(--pill-cream); }
+
+/* =========================================================
+   8-LEVEL OVERVIEW GRID
+   ========================================================= */
+.grid-8 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: clamp(0.7rem, 1.2vw, 1.2rem);
+    margin-top: clamp(1rem, 2.5vh, 1.8rem);
+    flex: 1;
+    min-height: 0;
+}
+.lvl-card {
+    background: var(--bg-secondary);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.85rem, 1.5vw, 1.4rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.4rem;
+    min-height: 0;
+    transition: transform 0.3s var(--ease);
+}
+.lvl-card:hover { transform: translateY(-4px); }
+.lvl-card .lvl-num {
+    font-weight: 800;
+    font-size: clamp(1rem, 1.4vw, 1.3rem);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    letter-spacing: -0.02em;
+}
+.lvl-card .lvl-name {
+    font-weight: 800;
+    font-size: clamp(1.1rem, 1.8vw, 1.6rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+.lvl-card .lvl-blurb {
+    font-size: clamp(0.78rem, 1vw, 0.92rem);
+    color: var(--text-secondary);
+    line-height: 1.35;
+}
+.lvl-card.c1 { background: var(--pill-pink); }
+.lvl-card.c2 { background: var(--pill-mint); }
+.lvl-card.c3 { background: var(--pill-cream); }
+.lvl-card.c4 { background: var(--pill-lavender); color: var(--card-bg); }
+.lvl-card.c5 { background: var(--pill-violet); color: var(--card-bg); }
+.lvl-card.c6 { background: var(--pill-sage); color: var(--card-bg); }
+.lvl-card.c4 .lvl-num, .lvl-card.c5 .lvl-num, .lvl-card.c6 .lvl-num { color: rgba(255,255,255,0.7); }
+.lvl-card.c4 .lvl-blurb, .lvl-card.c5 .lvl-blurb, .lvl-card.c6 .lvl-blurb { color: rgba(255,255,255,0.85); }
+.lvl-card.c4 .lvl-name, .lvl-card.c5 .lvl-name, .lvl-card.c6 .lvl-name { color: var(--card-bg); }
+.lvl-card.c7 { background: #2a2f3a; color: var(--card-bg); }
+.lvl-card.c7 .lvl-num { color: rgba(255,255,255,0.7); }
+.lvl-card.c7 .lvl-blurb { color: rgba(255,255,255,0.85); }
+.lvl-card.c7 .lvl-name { color: var(--card-bg); }
+.lvl-card.c8 { background: var(--text-primary); color: var(--card-bg); }
+.lvl-card.c8 .lvl-num { color: rgba(255,255,255,0.7); }
+.lvl-card.c8 .lvl-blurb { color: rgba(255,255,255,0.85); }
+.lvl-card.c8 .lvl-name { color: var(--card-bg); }
+
+/* =========================================================
+   LEVEL DETAIL SLIDE — used for slides 8-15
+   ========================================================= */
+.level-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: clamp(2rem, 4vw, 4rem);
+    flex: 1;
+    align-items: stretch;
+    margin-top: clamp(0.8rem, 1.5vh, 1.2rem);
+    min-height: 0;
+}
+.level-num {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: clamp(5rem, 14vw, 11rem);
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    color: var(--text-primary);
+    align-self: start;
+}
+.level-num.col-pink     { color: #b3266a; }
+.level-num.col-sage     { color: var(--pill-sage); }
+.level-num.col-violet   { color: var(--pill-violet); }
+.level-num.col-lavender { color: var(--pill-lavender); }
+.level-num.col-cream    { color: #b08a1f; }
+
+.level-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    gap: clamp(0.5rem, 1vh, 0.9rem);
+}
+.level-content .lvl-name-big {
+    font-size: clamp(2.4rem, 5.5vw, 4rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 0.98;
+}
+.level-content .lvl-sub {
+    font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+    color: var(--text-secondary);
+    line-height: 1.45;
+    max-width: 44ch;
+}
+.tools-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(0.4rem, 0.7vw, 0.65rem);
+    margin: clamp(0.4rem, 0.8vh, 0.7rem) 0;
+}
+.tool-badge {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border-radius: 999px;
+    padding: clamp(0.3rem, 0.5vh, 0.4rem) clamp(0.7rem, 1vw, 0.95rem);
+    font-size: clamp(0.78rem, 1vw, 0.92rem);
+    font-weight: 600;
+    font-family: var(--font-mono);
+    letter-spacing: -0.01em;
+}
+.lvl-footer {
+    margin-top: auto;
+    padding-top: clamp(0.6rem, 1.2vh, 1rem);
+    color: var(--text-muted);
+    font-size: clamp(0.85rem, 1.1vw, 1rem);
+    font-style: italic;
+    line-height: 1.45;
+    border-top: 1px dashed rgba(0,0,0,0.12);
+}
+
+/* =========================================================
+   CLOSING SLIDE
+   ========================================================= */
+.closing-stats {
+    display: flex;
+    gap: clamp(0.8rem, 2vw, 2rem);
+    margin: clamp(1.2rem, 2.5vh, 2rem) 0 clamp(1.2rem, 2.5vh, 2rem);
+    flex-wrap: wrap;
+}
+.where-tile {
+    flex: 1;
+    min-width: 180px;
+    padding: clamp(0.9rem, 1.6vw, 1.4rem) clamp(1rem, 1.8vw, 1.6rem);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    background: var(--bg-primary);
+}
+.where-tile .who {
+    font-size: clamp(0.78rem, 1vw, 0.92rem);
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.3rem;
+}
+.where-tile .lvl {
+    font-weight: 800;
+    font-size: clamp(1.2rem, 1.8vw, 1.6rem);
+    color: var(--text-primary);
+}
+.where-tile.t1 { background: var(--pill-mint); }
+.where-tile.t2 { background: var(--pill-pink); }
+.where-tile.t3 { background: var(--pill-lavender); color: var(--card-bg); }
+.where-tile.t3 .who { color: rgba(255,255,255,0.85); }
+.where-tile.t3 .lvl { color: var(--card-bg); }
+
+.cta-block {
+    background: var(--text-primary);
+    color: var(--card-bg);
+    border-radius: clamp(14px, 1.6vw, 20px);
+    padding: clamp(1.1rem, 2vw, 1.6rem) clamp(1.4rem, 2.4vw, 2rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-top: auto;
+}
+.cta-block .cta-eyebrow {
+    font-size: var(--small-size);
+    color: rgba(255,255,255,0.65);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-weight: 600;
+}
+.cta-block .cta-line {
+    font-size: clamp(1.1rem, 1.8vw, 1.55rem);
+    font-weight: 700;
+    line-height: 1.25;
+    max-width: 50ch;
+}
+.cta-block .cta-line em {
+    font-style: italic;
+    color: var(--pill-mint);
+}
+
+/* =========================================================
+   PROGRESS BAR + NAV DOTS + KEYBOARD HINT
+   ========================================================= */
+.progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    width: 0%;
+    background: var(--accent);
+    z-index: 100;
+    transition: width 0.25s linear;
+}
+
+.nav-dots {
+    position: fixed;
+    right: clamp(0.7rem, 1.5vw, 1.4rem);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.5rem, 1vh, 0.8rem);
+    list-style: none;
+}
+.nav-dots a {
+    display: block;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.18);
+    transition: all 0.3s var(--ease);
+    cursor: pointer;
+    border: none;
+    padding: 0;
+}
+.nav-dots a:hover { background: rgba(0,0,0,0.4); }
+.nav-dots a.active {
+    background: var(--text-primary);
+    transform: scale(1.4);
+}
+
+.keyboard-hint {
+    position: fixed;
+    bottom: clamp(0.8rem, 1.5vh, 1.5rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    font-family: var(--font-mono);
+    font-size: clamp(0.7rem, 0.85vw, 0.78rem);
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    opacity: 0.7;
+    pointer-events: none;
+}
+.keyboard-hint kbd {
+    font-family: inherit;
+    background: var(--text-primary);
+    color: var(--card-bg);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin: 0 2px;
+    font-size: 0.85em;
+}
+
+/* In-card footer / corner mark */
+.card-corner {
+    position: absolute;
+    bottom: clamp(1rem, 2vh, 1.6rem);
+    right: clamp(1.5rem, 3vw, 2.5rem);
+    font-family: var(--font-mono);
+    font-size: clamp(0.7rem, 0.85vw, 0.8rem);
+    color: var(--text-muted);
+    z-index: 4;
+}
+
+/* =========================================================
+   LLM LANDSCAPE SLIDE — two-column model provider comparison
+   ========================================================= */
+.model-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(1rem, 2vw, 2rem);
+    margin-top: clamp(0.8rem, 1.6vh, 1.4rem);
+    flex: 1;
+    min-height: 0;
+}
+.model-col {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.35rem, 0.7vh, 0.55rem);
+    min-height: 0;
+}
+.model-col-head {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: clamp(0.75rem, 1vw, 0.9rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+    padding-bottom: clamp(0.3rem, 0.55vh, 0.45rem);
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+    margin-bottom: clamp(0.1rem, 0.25vh, 0.25rem);
+}
+.dot-marker {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    flex: none;
+}
+.model-card {
+    background: var(--bg-primary);
+    border-radius: clamp(8px, 1vw, 12px);
+    padding: clamp(0.45rem, 0.95vh, 0.75rem) clamp(0.8rem, 1.3vw, 1.05rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+}
+.model-card .model-name {
+    font-weight: 700;
+    font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+    line-height: 1.2;
+}
+.model-card .model-maker {
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    line-height: 1.3;
+}
+@media (max-width: 600px) {
+    .model-split { grid-template-columns: 1fr; gap: 0.8rem; }
+}
+
+/* =========================================================
+   OPEN QUESTIONS / DILEMMAS SLIDE — 2x2 grid of dilemma cards
+   ========================================================= */
+.dilemmas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: clamp(0.6rem, 1.2vw, 1.1rem);
+    margin-top: clamp(0.8rem, 1.5vh, 1.3rem);
+    flex: 1;
+    min-height: 0;
+}
+.dilemma-card {
+    background: var(--card-color, var(--bg-primary));
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.85rem, 1.6vw, 1.3rem);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.25rem, 0.5vh, 0.45rem);
+    min-height: 0;
+}
+.dilemma-num {
+    font-family: var(--font-mono);
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    font-weight: 600;
+    color: rgba(0,0,0,0.5);
+    letter-spacing: 0.05em;
+}
+.dilemma-title {
+    font-weight: 800;
+    font-size: clamp(1rem, 1.55vw, 1.35rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+.dilemma-body {
+    font-size: clamp(0.82rem, 1.05vw, 0.98rem);
+    color: var(--text-primary);
+    opacity: 0.78;
+    line-height: 1.4;
+}
+@media (max-width: 600px) {
+    .dilemmas { grid-template-columns: 1fr; grid-template-rows: auto; }
+}
+
+/* =========================================================
+   TIPS-TABLE SLIDE — "Pick the next level" transitions
+   ========================================================= */
+.tips-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: clamp(0.8rem, 1.5vh, 1.3rem);
+    flex: 1;
+    min-height: 0;
+}
+.tips-table th {
+    text-align: left;
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: clamp(0.4rem, 0.8vh, 0.65rem) clamp(0.5rem, 0.8vw, 0.85rem);
+    border-bottom: 2px solid var(--text-primary);
+}
+.tips-table td {
+    font-size: clamp(0.82rem, 1.05vw, 0.98rem);
+    padding: clamp(0.4rem, 0.85vh, 0.7rem) clamp(0.5rem, 0.8vw, 0.85rem);
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+    line-height: 1.4;
+    vertical-align: middle;
+}
+.tips-table tr:last-child td { border-bottom: none; }
+.tips-table td:first-child {
+    white-space: nowrap;
+    width: 1%;
+}
+.tips-table td strong {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.lvl-tag {
+    display: inline-block;
+    background: var(--bg-primary);
+    border-radius: 6px;
+    padding: 0.15rem 0.4rem;
+    font-family: var(--font-mono);
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.arrow-mid {
+    color: var(--text-muted);
+    font-weight: 500;
+    margin: 0 0.25rem;
+}
+
+/* =========================================================
+   FINAL REFLECTION SLIDE — pivot + analogies + punch line
+   ========================================================= */
+.pivot-line {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(1.2rem, 2.4vw, 1.9rem);
+    color: var(--accent);
+    text-align: center;
+    margin: clamp(0.5rem, 1.2vh, 1rem) 0;
+    letter-spacing: -0.01em;
+}
+.analogies {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(0.7rem, 1.4vw, 1.2rem);
+    flex: 1;
+    min-height: 0;
+}
+.analogy-card {
+    background: var(--bg-primary);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.9rem, 1.6vw, 1.3rem);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.3rem, 0.5vh, 0.5rem);
+    min-height: 0;
+}
+.analogy-card:nth-child(2) { background: var(--pill-mint); }
+.analogy-marker {
+    width: clamp(36px, 4.5vw, 56px);
+    height: clamp(20px, 2.5vw, 30px);
+    background: var(--pill-violet);
+    border-radius: 4px;
+    margin-bottom: clamp(0.2rem, 0.4vh, 0.4rem);
+    position: relative;
+}
+.analogy-marker.round {
+    width: clamp(28px, 3.4vw, 42px);
+    height: clamp(28px, 3.4vw, 42px);
+    border-radius: 50%;
+    background: var(--card-bg);
+}
+.analogy-title {
+    font-weight: 800;
+    font-size: clamp(1rem, 1.4vw, 1.25rem);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+}
+.analogy-body {
+    font-size: clamp(0.85rem, 1.1vw, 1rem);
+    color: var(--text-primary);
+    opacity: 0.8;
+    line-height: 1.4;
+}
+.punch-line {
+    background: var(--text-primary);
+    color: var(--card-bg);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.9rem, 1.6vw, 1.3rem) clamp(1.1rem, 2vw, 1.6rem);
+    font-size: clamp(0.95rem, 1.25vw, 1.15rem);
+    font-weight: 500;
+    line-height: 1.45;
+    margin-top: clamp(0.7rem, 1.4vh, 1.1rem);
+}
+.punch-line em {
+    font-style: italic;
+    color: var(--pill-mint);
+    font-weight: 600;
+}
+@media (max-width: 600px) {
+    .analogies { grid-template-columns: 1fr; }
+}
+
+/* =========================================================
+   RESOURCES STRIP — small "where to learn" link bar
+   ========================================================= */
+.resources {
+    margin-top: clamp(0.5rem, 1vh, 0.8rem);
+    padding-top: clamp(0.4rem, 0.8vh, 0.6rem);
+    border-top: 1px dashed rgba(0,0,0,0.12);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(0.35rem, 0.7vw, 0.6rem);
+    font-size: clamp(0.75rem, 0.95vw, 0.88rem);
+}
+.res-label {
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: clamp(0.68rem, 0.85vw, 0.78rem);
+    margin-right: 0.25rem;
+}
+.res-link {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    padding: clamp(0.22rem, 0.45vh, 0.35rem) clamp(0.6rem, 0.9vw, 0.8rem);
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: background 0.2s, transform 0.2s;
+    line-height: 1.2;
+}
+.res-link:hover {
+    background: var(--pill-mint);
+    transform: translateY(-1px);
+}
+.res-link .res-tag {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    color: var(--text-muted);
+    margin-right: 0.3em;
+    font-weight: 500;
+}
+
+/* =========================================================
+   "WHAT AI IS BAD AT" SLIDE — hero math card + 3 supporting risks
+   ========================================================= */
+.bad-hero {
+    background: var(--text-primary);
+    color: var(--card-bg);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.9rem, 1.6vw, 1.4rem);
+    margin-top: clamp(0.7rem, 1.4vh, 1.1rem);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.4rem, 0.8vh, 0.6rem);
+}
+.bad-hero-label {
+    font-weight: 800;
+    font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+    letter-spacing: -0.015em;
+    color: var(--pill-cream);
+}
+.bad-hero-body {
+    font-size: clamp(0.9rem, 1.15vw, 1.05rem);
+    opacity: 0.9;
+    line-height: 1.5;
+}
+.bad-rule {
+    background: rgba(255,255,255,0.08);
+    border-left: 3px solid var(--pill-mint);
+    padding: clamp(0.5rem, 1vh, 0.8rem) clamp(0.8rem, 1.3vw, 1rem);
+    border-radius: 4px;
+    font-size: clamp(0.85rem, 1.1vw, 1rem);
+    line-height: 1.45;
+}
+.bad-rule strong {
+    color: var(--pill-mint);
+    font-weight: 700;
+}
+.bad-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(0.5rem, 1vw, 0.9rem);
+    margin-top: clamp(0.6rem, 1.2vh, 1rem);
+    flex: 1;
+    min-height: 0;
+}
+.bad-card {
+    background: var(--bg-primary);
+    border-radius: clamp(10px, 1.2vw, 14px);
+    padding: clamp(0.65rem, 1.2vw, 1rem);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.2rem, 0.4vh, 0.4rem);
+    min-height: 0;
+}
+.bad-num {
+    font-family: var(--font-mono);
+    font-size: clamp(0.7rem, 0.85vw, 0.78rem);
+    font-weight: 600;
+    color: rgba(0,0,0,0.5);
+}
+.bad-title {
+    font-weight: 800;
+    font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+.bad-body {
+    font-size: clamp(0.78rem, 1vw, 0.92rem);
+    color: var(--text-primary);
+    opacity: 0.78;
+    line-height: 1.4;
+}
+@media (max-width: 600px) {
+    .bad-row { grid-template-columns: 1fr; }
+}
+
+/* =========================================================
+   THANK-YOU SLIDE — contact cards (LinkedIn / email / talk)
+   ========================================================= */
+.contact-row {
+    display: flex;
+    gap: clamp(0.6rem, 1.4vw, 1.3rem);
+    margin-top: auto;
+    padding-top: clamp(0.8rem, 1.8vh, 1.8rem);
+    flex-wrap: wrap;
+}
+.contact-card {
+    flex: 1;
+    min-width: clamp(180px, 22vw, 240px);
+    background: var(--bg-primary);
+    border-radius: clamp(12px, 1.4vw, 18px);
+    padding: clamp(0.85rem, 1.5vw, 1.3rem) clamp(1rem, 1.8vw, 1.5rem);
+    text-decoration: none;
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    transition: transform 0.25s var(--ease), background 0.25s;
+}
+.contact-card:hover {
+    background: var(--pill-mint);
+    transform: translateY(-3px);
+}
+.contact-label {
+    font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+.contact-value {
+    font-weight: 700;
+    font-size: clamp(0.95rem, 1.25vw, 1.18rem);
+    font-family: var(--font-mono);
+    word-break: break-all;
+}
+
+</style>
+</head>
+<body>
+
+<!-- Progress bar (top of viewport) -->
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Side navigation dots -->
+<nav class="nav-dots" id="navDots" aria-label="Slide navigation"></nav>
+
+<!-- Keyboard hint footer -->
+<div class="keyboard-hint">
+    <kbd>↑</kbd><kbd>↓</kbd> or <kbd>space</kbd> to navigate
+</div>
+
+<!-- =========================================================
+     SLIDE 1 — TITLE
+     ========================================================= -->
+<section class="slide title-slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-pink); top: 8%; right: 10%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(120px, 15vw, 200px); height: clamp(120px, 15vw, 200px); background: var(--pill-mint); bottom: 10%; left: 6%;"></div>
+
+    <article class="card">
+        <div class="card-inner">
+            <div>
+                <span class="kicker reveal"><span class="dot"></span> An introduction to AI · in 8 levels</span>
+                <h1 class="title reveal">From asking to <span class="accent-mark">orchestrating</span>.</h1>
+                <p class="subtitle reveal">A friendly field guide for people who already know what ChatGPT is — and want to see the rest of the map.</p>
+            </div>
+            <div class="footer-bar reveal">
+                <span class="eyebrow">Fredrik Rönnlund · fredu@fredu.com · Spring 2026</span>
+                <a class="cta">Begin <span class="arrow">→</span></a>
+            </div>
+        </div>
+        <div class="pills">
+            <div class="pill" style="background: var(--pill-pink); height: clamp(38px, 5.5vh, 55px);"></div>
+            <div class="pill" style="background: var(--pill-mint); height: clamp(70px, 10vh, 100px);"></div>
+            <div class="pill" style="background: var(--pill-sage); height: clamp(110px, 16vh, 160px);"></div>
+            <div class="pill" style="background: var(--pill-lavender); height: clamp(70px, 10vh, 100px);"></div>
+            <div class="pill" style="background: var(--pill-violet); height: clamp(38px, 5.5vh, 55px);"></div>
+        </div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 2 — OUR STARTING POINT
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(220px, 28vw, 380px); height: clamp(220px, 28vw, 380px); background: var(--pill-cream); top: -8%; left: -5%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(160px, 20vw, 260px); height: clamp(160px, 20vw, 260px); background: var(--pill-pink); bottom: -10%; right: 8%;"></div>
+
+    <article class="card">
+        <div style="display: flex; flex-direction: column; justify-content: center; flex: 1;">
+            <span class="kicker k-pink reveal"><span class="dot"></span> Our starting point</span>
+            <h2 class="statement reveal" style="margin-top: clamp(1rem, 2.5vh, 2rem);">It feels like the <em>ground</em> is moving.</h2>
+            <p class="lede reveal">Two years ago, AI was a neat trick. Today, it's how the work gets done — and most of us are using a small fraction of what's actually possible.</p>
+            <p class="lede reveal" style="font-weight: 600; color: var(--text-primary);">Today: a map of where you are. And where you can go next.</p>
+        </div>
+        <div class="card-corner">02</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 3 — ROADMAP (three acts)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-lavender); top: 5%; right: -5%;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> What's ahead</span>
+        <h2 class="head reveal">Three acts.</h2>
+        <p class="subtitle reveal">A short talk in three parts — where we are, what AI actually is, and where you can go next.</p>
+
+        <div class="roadmap stagger">
+            <div class="act reveal">
+                <span class="greek">Act I</span>
+                <h3>Our starting point</h3>
+                <p>Why this moment feels different — and why a map matters.</p>
+            </div>
+            <div class="act reveal">
+                <span class="greek">Act II</span>
+                <h3>The foundations</h3>
+                <p>What AI actually is. How a neural network is just a fancy line of best fit.</p>
+            </div>
+            <div class="act reveal">
+                <span class="greek">Act III</span>
+                <h3>The eight levels</h3>
+                <p>From asking ChatGPT a question to orchestrating a fleet of agents.</p>
+            </div>
+        </div>
+        <div class="card-corner">03 · roadmap</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 4 — AI ≠ LLMs (constellation)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(160px, 20vw, 260px); height: clamp(160px, 20vw, 260px); background: var(--pill-mint); bottom: -8%; left: -5%;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Foundations</span>
+        <div class="split-2 stagger">
+            <div class="left">
+                <h2 class="head reveal">LLMs are just <span class="accent-mark">one species</span> of AI.</h2>
+                <ul class="bullets reveal">
+                    <li>You've been talking to <strong>ChatGPT</strong> — that's a Large Language Model.</li>
+                    <li>But AI also generates <strong>images, video, audio, music, 3D, motion</strong>.</li>
+                    <li>Today's talk is mostly about <strong>text &amp; code</strong> AI — but it's a small slice of the field.</li>
+                </ul>
+            </div>
+            <div class="right reveal-scale reveal">
+                <div class="constellation">
+                    <div class="line l1"></div>
+                    <div class="line l2"></div>
+                    <div class="line l3"></div>
+                    <div class="line l4"></div>
+                    <div class="line l5"></div>
+                    <div class="line l6"></div>
+                    <div class="center-node">AI</div>
+                    <div class="node n1">Text<br><small style="font-weight:500;opacity:.7;">LLMs</small></div>
+                    <div class="node n2">Images<br><small style="font-weight:500;opacity:.7;">Diffusion</small></div>
+                    <div class="node n3">Audio<br><small style="font-weight:500;opacity:.7;">Suno</small></div>
+                    <div class="node n4">Video<br><small style="font-weight:500;opacity:.7;">Sora</small></div>
+                    <div class="node n5">Code<br><small style="font-weight:500;opacity:.7;">Codex</small></div>
+                    <div class="node n6">3D<br><small style="font-weight:500;opacity:.7;">NeRF</small></div>
+                </div>
+            </div>
+        </div>
+        <div class="card-corner">04</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 5 — Neural net = correlation diagram
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(200px, 24vw, 320px); height: clamp(200px, 24vw, 320px); background: var(--pill-pink); top: 8%; right: 6%;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Under the hood</span>
+        <div class="split-2 stagger" style="align-items: center;">
+            <div class="left reveal-scale reveal" style="display: flex; align-items: center; justify-content: center;">
+                <div class="chart-with-axes">
+                    <div class="y-axis-label">Weight</div>
+                    <div class="chart-col">
+                        <div class="scatter">
+                    <!-- Dots: positioned by left% (height) and bottom% (weight) -->
+                    <div class="dot" style="left: 12%; bottom: 18%;"></div>
+                    <div class="dot" style="left: 18%; bottom: 22%;"></div>
+                    <div class="dot" style="left: 22%; bottom: 30%;"></div>
+                    <div class="dot" style="left: 28%; bottom: 28%;"></div>
+                    <div class="dot" style="left: 32%; bottom: 38%;"></div>
+                    <div class="dot" style="left: 38%; bottom: 42%;"></div>
+                    <div class="dot" style="left: 44%; bottom: 40%;"></div>
+                    <div class="dot" style="left: 50%; bottom: 52%;"></div>
+                    <div class="dot" style="left: 54%; bottom: 48%;"></div>
+                    <div class="dot" style="left: 60%; bottom: 60%;"></div>
+                    <div class="dot" style="left: 66%; bottom: 58%;"></div>
+                    <div class="dot" style="left: 72%; bottom: 70%;"></div>
+                    <div class="dot" style="left: 78%; bottom: 68%;"></div>
+                    <div class="dot" style="left: 84%; bottom: 80%;"></div>
+                    <div class="dot alt" style="left: 16%; bottom: 32%;"></div>
+                    <div class="dot alt" style="left: 30%; bottom: 22%;"></div>
+                    <div class="dot alt" style="left: 56%; bottom: 38%;"></div>
+                    <div class="dot alt" style="left: 70%; bottom: 50%;"></div>
+                    <!-- Line of best fit: drawn from bottom-left up through the dot cloud -->
+                    <div class="line-fit" style="left: 6%; bottom: 14%; width: 100%; transform: rotate(-38deg);"></div>
+                        </div>
+                        <div class="x-axis-label">Height →</div>
+                    </div>
+                </div>
+            </div>
+            <div class="right" style="display: block;">
+                <h2 class="head reveal">A neural network is a <span class="accent-mark am-pink">really fancy line of best fit</span>.</h2>
+                <ul class="bullets reveal">
+                    <li>Plot height vs. weight for 100 people. Draw a line. You can now <strong>predict</strong> weight from height.</li>
+                    <li>That's a regression. <strong>A neural network does the same thing.</strong></li>
+                    <li>...just with millions of points and thousands of dimensions.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="card-corner">05</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 6 — At ridiculous scale (stats tiles)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(170px, 21vw, 290px); height: clamp(170px, 21vw, 290px); background: var(--pill-lavender); top: -8%; right: -5%;"></div>
+    <div class="bg-shape float-a" style="width: clamp(120px, 15vw, 200px); height: clamp(120px, 15vw, 200px); background: var(--pill-mint); bottom: 10%; left: 4%;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> Scale</span>
+        <h2 class="head reveal">...except in <span class="accent-mark am-lavender">12,288 dimensions</span>, with billions of examples.</h2>
+        <p class="subtitle reveal">A scatter plot you can't draw — but the math is the same idea.</p>
+
+        <div class="stats stagger">
+            <div class="stat-tile t1 reveal">
+                <div class="num">12,288<small>dim</small></div>
+                <div class="label">Dimensions in a single GPT-3 word vector — each one a learned "feature" of meaning.</div>
+            </div>
+            <div class="stat-tile t2 reveal">
+                <div class="num">15T<small>tokens</small></div>
+                <div class="label">Pieces of training text — books, code, the open web — fed in to find patterns.</div>
+            </div>
+            <div class="stat-tile t3 reveal">
+                <div class="num">+ Humans</div>
+                <div class="label"><strong>Reinforcement Learning from Human Feedback</strong> — humans rank the model's answers, and it adjusts. That's how it stops sounding deranged.</div>
+            </div>
+        </div>
+        <div class="card-corner">06</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 7 — TODAY'S LLM LANDSCAPE
+     Closed (API only) vs open-weight (self-hostable)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-mint); top: -8%; right: -5%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(140px, 17vw, 230px); height: clamp(140px, 17vw, 230px); background: var(--pill-violet); bottom: -8%; left: 4%; opacity: 0.4;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> The landscape</span>
+        <h2 class="head reveal">Who's actually <span class="accent-mark">building the LLMs?</span></h2>
+        <p class="subtitle reveal">A non-exhaustive map. The biggest split today: closed-weight (pay-per-token API) vs open-weight (run it on your own GPUs).</p>
+
+        <div class="model-split stagger">
+            <div class="model-col reveal">
+                <div class="model-col-head"><span class="dot-marker" style="background: var(--pill-violet);"></span> Proprietary · API only</div>
+                <div class="model-card"><div class="model-name">Claude</div><div class="model-maker">Anthropic</div></div>
+                <div class="model-card"><div class="model-name">ChatGPT (GPT-5)</div><div class="model-maker">OpenAI</div></div>
+                <div class="model-card"><div class="model-name">Gemini</div><div class="model-maker">Google DeepMind</div></div>
+                <div class="model-card"><div class="model-name">Grok</div><div class="model-maker">xAI</div></div>
+            </div>
+            <div class="model-col reveal">
+                <div class="model-col-head"><span class="dot-marker" style="background: var(--pill-mint);"></span> Open weights · self-hostable</div>
+                <div class="model-card"><div class="model-name">Llama</div><div class="model-maker">Meta</div></div>
+                <div class="model-card"><div class="model-name">Mistral / Mixtral</div><div class="model-maker">Mistral AI</div></div>
+                <div class="model-card"><div class="model-name">DeepSeek</div><div class="model-maker">DeepSeek (China)</div></div>
+                <div class="model-card"><div class="model-name">Qwen</div><div class="model-maker">Alibaba</div></div>
+                <div class="model-card"><div class="model-name">Gemma</div><div class="model-maker">Google</div></div>
+            </div>
+        </div>
+
+        <div class="card-corner">07 · landscape</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 8 — The 8 Levels (overview grid)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(220px, 26vw, 350px); height: clamp(220px, 26vw, 350px); background: var(--pill-violet); top: -8%; left: -6%; opacity: 0.4;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> The map</span>
+        <h2 class="head reveal">Eight levels of <span class="accent-mark">leveraging AI</span>.</h2>
+        <p class="subtitle reveal">Each level does more for you — and demands more of you.</p>
+
+        <div class="grid-8 stagger">
+            <div class="lvl-card c1 reveal"><div class="lvl-num">01</div><div><div class="lvl-name">Ask</div><div class="lvl-blurb">Q&amp;A with a chatbot.</div></div></div>
+            <div class="lvl-card c2 reveal"><div class="lvl-num">02</div><div><div class="lvl-name">Create</div><div class="lvl-blurb">Generate text, images, audio.</div></div></div>
+            <div class="lvl-card c3 reveal"><div class="lvl-num">03</div><div><div class="lvl-name">Vibecode</div><div class="lvl-blurb">AI builds whole systems.</div></div></div>
+            <div class="lvl-card c4 reveal"><div class="lvl-num">04</div><div><div class="lvl-name">Co-develop</div><div class="lvl-blurb">AI as a coding partner.</div></div></div>
+            <div class="lvl-card c5 reveal"><div class="lvl-num">05</div><div><div class="lvl-name">Embed</div><div class="lvl-blurb">AI inside your product.</div></div></div>
+            <div class="lvl-card c6 reveal"><div class="lvl-num">06</div><div><div class="lvl-name">Expose</div><div class="lvl-blurb">Build apps for non-humans.</div></div></div>
+            <div class="lvl-card c7 reveal"><div class="lvl-num">07</div><div><div class="lvl-name">Delegate</div><div class="lvl-blurb">Autonomous agents at work.</div></div></div>
+            <div class="lvl-card c8 reveal"><div class="lvl-num">08</div><div><div class="lvl-name">Orchestrate</div><div class="lvl-blurb">Agent platforms in your stack.</div></div></div>
+        </div>
+        <div class="card-corner">08</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 9 — LEVEL 01 · ASK
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-pink); top: 5%; right: 5%;"></div>
+
+    <article class="card">
+        <span class="kicker k-pink reveal"><span class="dot"></span> Level 01</span>
+        <div class="level-grid">
+            <div class="level-num col-pink reveal-left reveal">01</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Ask.</div>
+                <div class="lvl-sub reveal">Q&amp;A with a chatbot. Where everyone starts — and where most people stay.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">ChatGPT</span>
+                    <span class="tool-badge">Claude</span>
+                    <span class="tool-badge">Gemini</span>
+                    <span class="tool-badge">Perplexity</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li>"What's the GDP of Finland?"</li>
+                    <li>"How do I SEO-optimise a website?"</li>
+                    <li>"Draft an email apologising for being late."</li>
+                </ul>
+                <div class="lvl-footer reveal">Already 10× the productivity of Google search — for the right tasks.</div>
+            </div>
+        </div>
+        <div class="card-corner">09 · level 01</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 10 — LEVEL 02 · CREATE
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(200px, 24vw, 320px); height: clamp(200px, 24vw, 320px); background: var(--pill-mint); bottom: -8%; right: -5%;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Level 02</span>
+        <div class="level-grid">
+            <div class="level-num col-sage reveal-left reveal">02</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Create.</div>
+                <div class="lvl-sub reveal">Have AI generate something for you — long-form text, images, podcasts, decks.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">Copilot</span>
+                    <span class="tool-badge">Nano Banana</span>
+                    <span class="tool-badge">NotebookLM</span>
+                    <span class="tool-badge">Claude</span>
+                    <span class="tool-badge">Suno</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li><strong>Text</strong> — blog posts, slide decks, briefs, contracts.</li>
+                    <li><strong>Images</strong> — ad creatives, illustrations, mockups.</li>
+                    <li><strong>Audio</strong> — AI-narrated podcasts from your notes.</li>
+                </ul>
+                <div class="lvl-footer reveal">Output quality scales with prompt quality. The skill is asking well, not typing fast.</div>
+            </div>
+        </div>
+        <div class="card-corner">10 · level 02</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 11 — LEVEL 03 · VIBECODE
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(170px, 21vw, 280px); height: clamp(170px, 21vw, 280px); background: var(--pill-cream); top: -5%; left: 6%;"></div>
+
+    <article class="card">
+        <span class="kicker k-cream reveal"><span class="dot"></span> Level 03</span>
+        <div class="level-grid">
+            <div class="level-num col-cream reveal-left reveal">03</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Vibecode.</div>
+                <div class="lvl-sub reveal">AI builds whole systems — websites, CRMs, internal tools. You don't need to be a programmer.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">Lovable</span>
+                    <span class="tool-badge">Bolt</span>
+                    <span class="tool-badge">v0</span>
+                    <span class="tool-badge">Replit Agent</span>
+                    <span class="tool-badge">Codex</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li>"Build a CRM for a 5-person sales team."</li>
+                    <li>"A landing page for a dog grooming startup, with email capture."</li>
+                    <li>You describe <strong>WHAT</strong>. AI figures out <strong>HOW</strong>.</li>
+                </ul>
+                <div class="lvl-footer reveal">Magic on greenfield. Struggles in messy, established codebases.</div>
+            </div>
+        </div>
+        <div class="card-corner">11 · level 03</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 12 — LEVEL 04 · CO-DEVELOP
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(190px, 23vw, 310px); height: clamp(190px, 23vw, 310px); background: var(--pill-lavender); top: 8%; right: -4%; opacity: 0.5;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> Level 04</span>
+        <div class="level-grid">
+            <div class="level-num col-lavender reveal-left reveal">04</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Co-develop.</div>
+                <div class="lvl-sub reveal">AI as a coding partner. You drive WHAT <em>and</em> a little — or a lot — of HOW.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">Claude Code</span>
+                    <span class="tool-badge">Cursor</span>
+                    <span class="tool-badge">Cline</span>
+                    <span class="tool-badge">Copilot</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li>From quick scripts → UIs → full apps → Docker &amp; deploy steps.</li>
+                    <li>Ask Claude to read your codebase. <strong>Learn 10× faster.</strong></li>
+                    <li>You own the architecture. AI owns the typing.</li>
+                </ul>
+                <div class="lvl-footer reveal">Higher ceiling, higher floor. You need to know what you're doing — but you grow into it.</div>
+            </div>
+        </div>
+        <div class="card-corner">12 · level 04</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 13 — LEVEL 05 · EMBED
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-violet); top: -6%; right: 8%; opacity: 0.4;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> Level 05</span>
+        <div class="level-grid">
+            <div class="level-num col-violet reveal-left reveal">05</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Embed.</div>
+                <div class="lvl-sub reveal">AI inside your product, for your users. Not a tool you use — a tool you ship.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">Notion AI</span>
+                    <span class="tool-badge">Linear AI</span>
+                    <span class="tool-badge">Intercom Fin</span>
+                    <span class="tool-badge">RAG patterns</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li>Chat scoped to your app's data — "ask my docs", "ask my CRM".</li>
+                    <li>Context-bound assistants — they only know what you tell them.</li>
+                    <li>From cute side-feature to <strong>defining feature</strong> in many products.</li>
+                </ul>
+                <div class="lvl-footer reveal">Now AI is part of the product, not just part of how you build it.</div>
+            </div>
+        </div>
+        <div class="card-corner">13 · level 05</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 14 — LEVEL 06 · EXPOSE (MCP)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(170px, 21vw, 290px); height: clamp(170px, 21vw, 290px); background: var(--pill-pink); bottom: -8%; left: 6%;"></div>
+
+    <article class="card">
+        <span class="kicker k-pink reveal"><span class="dot"></span> Level 06</span>
+        <div class="level-grid">
+            <div class="level-num col-pink reveal-left reveal">06</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Expose.</div>
+                <div class="lvl-sub reveal">Build apps for <em>non-humans</em>. Make your data &amp; actions accessible to other AIs.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">MCP servers</span>
+                    <span class="tool-badge">Function calling</span>
+                    <span class="tool-badge">Agent APIs</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li>Like an API — but designed for agents to <strong>discover and reason about</strong>.</li>
+                    <li>Now external AIs can do work in your system on a user's behalf.</li>
+                    <li>The web is being re-built for two clients: <strong>humans</strong>, and <strong>agents</strong>.</li>
+                </ul>
+                <div class="lvl-footer reveal">If your product isn't reachable by an agent, in two years it might as well not exist.</div>
+            </div>
+        </div>
+        <div class="card-corner">14 · level 06</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 15 — LEVEL 07 · DELEGATE
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(200px, 24vw, 320px); height: clamp(200px, 24vw, 320px); background: var(--pill-sage); top: -8%; right: -6%; opacity: 0.35;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Level 07</span>
+        <div class="level-grid">
+            <div class="level-num col-sage reveal-left reveal">07</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Delegate.</div>
+                <div class="lvl-sub reveal">Autonomous agents that act on their own. You stop doing the work — and either design the worker, or install one.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">Claude Cowork</span>
+                    <span class="tool-badge">Claude Agent SDK</span>
+                    <span class="tool-badge">OpenAI Operator</span>
+                    <span class="tool-badge">Custom GPTs</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li><strong>Build:</strong> define an agent in plain text — system prompt + tools + permissions.</li>
+                    <li><strong>Install:</strong> <strong>Claude Cowork</strong> lives on your desktop, touching your files, apps, and corporate connectors (Drive, Gmail, HubSpot…).</li>
+                    <li>"Every Monday, look at our open deals in HubSpot and post a summary to me as the CRO."</li>
+                </ul>
+                <div class="lvl-footer reveal">A different unit of leverage: not a faster human, but a tireless one.</div>
+            </div>
+        </div>
+        <div class="card-corner">15 · level 07</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 16 — LEVEL 08 · ORCHESTRATE (OpenClaw)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(220px, 26vw, 350px); height: clamp(220px, 26vw, 350px); background: var(--pill-violet); bottom: -10%; left: -5%; opacity: 0.45;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> Level 08</span>
+        <div class="level-grid">
+            <div class="level-num col-violet reveal-left reveal">08</div>
+            <div class="level-content">
+                <div class="lvl-name-big reveal">Orchestrate.</div>
+                <div class="lvl-sub reveal">Agent platforms like <strong>OpenClaw</strong> — agents that live in your stack and remember.</div>
+                <div class="tools-row reveal">
+                    <span class="tool-badge">OpenClaw</span>
+                    <span class="tool-badge">Skills (SKILL.md)</span>
+                    <span class="tool-badge">Signal · Telegram · Discord</span>
+                </div>
+                <ul class="bullets compact reveal">
+                    <li><strong>Persistent memory</strong> across sessions — not a fresh stranger every time.</li>
+                    <li><strong>Skills system</strong> — composable capabilities you bundle and share.</li>
+                    <li><strong>Pluggable LLM backend</strong> — Claude, GPT, DeepSeek, all interchangeable.</li>
+                    <li><strong>Lives in your messaging app</strong> — an agent you can text.</li>
+                </ul>
+                <div class="lvl-footer reveal">An agent that remembers, that keeps getting more capable, that's one DM away.</div>
+            </div>
+        </div>
+        <div class="card-corner">16 · level 08</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 17 — WHAT AI IS BAD AT
+     Hero math card + 3 supporting risks
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-cream); top: -8%; left: -5%; opacity: 0.55;"></div>
+    <div class="bg-shape float-b" style="width: clamp(150px, 18vw, 250px); height: clamp(150px, 18vw, 250px); background: var(--pill-pink); bottom: -8%; right: -4%; opacity: 0.45;"></div>
+
+    <article class="card">
+        <span class="kicker k-cream reveal"><span class="dot"></span> Reality check</span>
+        <h2 class="head reveal">What AI is <span class="accent-mark am-cream">bad at</span>.</h2>
+        <p class="subtitle reveal">A short list of things to delegate elsewhere — usually to plain old code.</p>
+
+        <div class="bad-hero reveal">
+            <div class="bad-hero-label">01 · Math.</div>
+            <div class="bad-hero-body">LLMs predict text. They don't <em>calculate</em>. "What's 15.7% of $48,329?" — answered with confidence, often wrong by a lot.</div>
+            <div class="bad-rule">
+                <strong>Rule of thumb:</strong> anything deterministic — totals, durations, percentages, currency conversions — should be done by a calculator or a script the LLM <em>writes for itself</em>. Never trust a model with your sales pipeline number, your personal debt, or how long the sprint will take.
+            </div>
+        </div>
+
+        <div class="bad-row stagger">
+            <div class="bad-card reveal">
+                <div class="bad-num">02</div>
+                <div class="bad-title">Confidence ≠ correctness</div>
+                <div class="bad-body">Hallucinates fluently. Wrong with the same poise as right.</div>
+            </div>
+            <div class="bad-card reveal">
+                <div class="bad-num">03</div>
+                <div class="bad-title">Self-awareness of error</div>
+                <div class="bad-body">Doesn't know what it doesn't know. Rarely flags it without being asked.</div>
+            </div>
+            <div class="bad-card reveal">
+                <div class="bad-num">04</div>
+                <div class="bad-title">Irreversible high-stakes calls</div>
+                <div class="bad-body">Legal, medical, financial commitments. Verify; never delegate blindly.</div>
+            </div>
+        </div>
+
+        <div class="card-corner">17 · what's bad</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 18 — OPEN QUESTIONS & DILEMMAS
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-pink); top: -8%; right: -5%; opacity: 0.55;"></div>
+    <div class="bg-shape float-b" style="width: clamp(150px, 18vw, 250px); height: clamp(150px, 18vw, 250px); background: var(--pill-cream); bottom: -8%; left: 5%;"></div>
+
+    <article class="card">
+        <span class="kicker k-pink reveal"><span class="dot"></span> The hard parts</span>
+        <h2 class="head reveal">And the <span class="accent-mark am-pink">open questions</span>.</h2>
+        <p class="subtitle reveal">The things this talk doesn't solve. Bring them with you.</p>
+
+        <div class="dilemmas stagger">
+            <div class="dilemma-card reveal" style="--card-color: var(--pill-pink);">
+                <div class="dilemma-num">01</div>
+                <div class="dilemma-title">Your data</div>
+                <div class="dilemma-body">Every prompt is data the vendor sees. Some train on it, some don't. It's not only <strong>GDPR</strong> — your <strong>IP</strong> and <strong>critical business data</strong> travel with every call.</div>
+            </div>
+            <div class="dilemma-card reveal" style="--card-color: var(--pill-mint);">
+                <div class="dilemma-num">02</div>
+                <div class="dilemma-title">Vendor lock-in</div>
+                <div class="dilemma-body">Tomorrow's best model probably isn't today's. Prompts, agents, skills — <strong>portability</strong> is its own design discipline.</div>
+            </div>
+            <div class="dilemma-card reveal" style="--card-color: var(--pill-cream);">
+                <div class="dilemma-num">03</div>
+                <div class="dilemma-title">Speed vs intelligence</div>
+                <div class="dilemma-body">Frontier models are slow and expensive. Real products run <strong>small specialised models</strong> on hot paths, and call frontier ones for the hard moments.</div>
+            </div>
+            <div class="dilemma-card reveal" style="--card-color: var(--pill-lavender);">
+                <div class="dilemma-num">04</div>
+                <div class="dilemma-title">General vs custom</div>
+                <div class="dilemma-body">A frontier model knows everything badly. A <strong>fine-tuned 7B</strong> knows your domain brilliantly. When do you switch?</div>
+            </div>
+        </div>
+
+        <div class="card-corner">18 · open questions</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 19 — WHERE ARE YOU ON THE MAP
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(220px, 26vw, 350px); height: clamp(220px, 26vw, 350px); background: var(--pill-mint); top: -8%; left: -5%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-pink); bottom: -8%; right: -5%;"></div>
+
+    <article class="card">
+        <span class="kicker reveal"><span class="dot"></span> Synthesis</span>
+        <h2 class="head reveal">Where are <span class="accent-mark">you</span> on the map?</h2>
+
+        <div class="closing-stats stagger">
+            <div class="where-tile t1 reveal">
+                <div class="who">Most people</div>
+                <div class="lvl">Levels 01–02</div>
+            </div>
+            <div class="where-tile t2 reveal">
+                <div class="who">Most engineers</div>
+                <div class="lvl">Levels 03–04</div>
+            </div>
+            <div class="where-tile t3 reveal">
+                <div class="who">A small few</div>
+                <div class="lvl">Levels 05–08</div>
+            </div>
+        </div>
+
+        <p class="subtitle reveal">The leverage gap is widening. The on-ramp has never been gentler.</p>
+
+        <div class="cta-block reveal">
+            <span class="cta-eyebrow">Your move</span>
+            <span class="cta-line">Pick the next level. Spend <em>four hours there this week.</em></span>
+        </div>
+        <div class="card-corner">19 · where</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 20 — PICK THE NEXT LEVEL (TIPS TABLE)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-b" style="width: clamp(170px, 20vw, 280px); height: clamp(170px, 20vw, 280px); background: var(--pill-lavender); top: -6%; right: -4%; opacity: 0.4;"></div>
+
+    <article class="card">
+        <span class="kicker k-lavender reveal"><span class="dot"></span> How to climb</span>
+        <h2 class="head reveal">Pick the <span class="accent-mark am-lavender">next level</span>.</h2>
+        <p class="subtitle reveal">A nudge for the smallest concrete step you can take this week.</p>
+
+        <table class="tips-table reveal">
+            <thead>
+                <tr>
+                    <th>From → To</th>
+                    <th>Smallest next step</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span class="lvl-tag">01</span><span class="arrow-mid">→</span><span class="lvl-tag">02</span></td>
+                    <td><strong>Create.</strong> Stop asking — ask for a finished thing. "Write a 600-word post about heatpumps."</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">02</span><span class="arrow-mid">→</span><span class="lvl-tag">03</span></td>
+                    <td><strong>Vibecode.</strong> Open Lovable or Bolt. Describe a tiny app you'd actually use. Ship it tonight.</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">03</span><span class="arrow-mid">→</span><span class="lvl-tag">04</span></td>
+                    <td><strong>Co-develop.</strong> Open Claude Code in a real repo. Ask it to read the codebase before you change anything.</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">04</span><span class="arrow-mid">→</span><span class="lvl-tag">05</span></td>
+                    <td><strong>Embed.</strong> Add an "ask my docs" chat to one screen of your product.</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">05</span><span class="arrow-mid">→</span><span class="lvl-tag">06</span></td>
+                    <td><strong>Expose.</strong> Wrap one of your APIs as an MCP server. Try it from Claude.</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">06</span><span class="arrow-mid">→</span><span class="lvl-tag">07</span></td>
+                    <td><strong>Delegate.</strong> Define one agent in plain text plus a schedule. Let it run for a week. Read its logs.</td>
+                </tr>
+                <tr>
+                    <td><span class="lvl-tag">07</span><span class="arrow-mid">→</span><span class="lvl-tag">08</span></td>
+                    <td><strong>Orchestrate.</strong> Install OpenClaw. Give it a skill. DM it from your phone.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="resources reveal">
+            <span class="res-label">Where to learn</span>
+            <a class="res-link" href="https://anthropic.skilljar.com/" target="_blank" rel="noopener"><span class="res-tag">course</span>Anthropic Academy</a>
+            <a class="res-link" href="https://www.deeplearning.ai/" target="_blank" rel="noopener"><span class="res-tag">course</span>DeepLearning.AI</a>
+            <a class="res-link" href="https://www.dwarkesh.com/" target="_blank" rel="noopener"><span class="res-tag">pod</span>Dwarkesh</a>
+            <a class="res-link" href="https://www.youtube.com/@TwoMinutePapers" target="_blank" rel="noopener"><span class="res-tag">yt</span>Two Minute Papers</a>
+            <a class="res-link" href="https://www.youtube.com/@aiadvantage" target="_blank" rel="noopener"><span class="res-tag">yt</span>The AI Advantage</a>
+        </div>
+
+        <div class="card-corner">20 · pick</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 21 — ...AND YET (FINAL REFLECTION)
+     ========================================================= -->
+<section class="slide">
+    <div class="bg-shape float-a" style="width: clamp(200px, 24vw, 320px); height: clamp(200px, 24vw, 320px); background: var(--pill-cream); top: -8%; right: -4%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(160px, 19vw, 260px); height: clamp(160px, 19vw, 260px); background: var(--pill-mint); bottom: -8%; left: -4%; opacity: 0.5;"></div>
+
+    <article class="card">
+        <span class="kicker k-cream reveal"><span class="dot"></span> One last thing</span>
+        <h2 class="head reveal">The <span class="accent-mark am-cream">Average Prediction Machine</span> fallacy.</h2>
+        <p class="subtitle reveal">Yes — an LLM is "just" a prediction machine. It doesn't find the exact answer; it finds the most likely one. Same as that line through our scatter plot.</p>
+
+        <div class="pivot-line reveal">...and yet.</div>
+
+        <div class="analogies stagger">
+            <div class="analogy-card reveal">
+                <div class="analogy-marker"></div>
+                <div class="analogy-title">The shipping container</div>
+                <div class="analogy-body">Not perfect for every cargo. Reshaped global trade and the cities that grew up around the ports.</div>
+            </div>
+            <div class="analogy-card reveal">
+                <div class="analogy-marker round"></div>
+                <div class="analogy-title">The weather forecast</div>
+                <div class="analogy-body">Wrong 15–20% of the time. Transformed travel, food production, renewable energy, and how we built cities.</div>
+            </div>
+        </div>
+
+        <div class="punch-line reveal">
+            Average prediction machines are <em>only</em> that. And they're already redesigning everything we do — including the next shipping containers and the next weather models. Imagine what they can become when they start improving their own designs!
+        </div>
+
+        <div class="card-corner">21 · finally</div>
+    </article>
+</section>
+
+<!-- =========================================================
+     SLIDE 22 — THANK YOU
+     Bookends the title slide; pills + contact cards
+     ========================================================= -->
+<section class="slide title-slide">
+    <div class="bg-shape float-a" style="width: clamp(180px, 22vw, 300px); height: clamp(180px, 22vw, 300px); background: var(--pill-mint); top: 8%; left: 8%;"></div>
+    <div class="bg-shape float-b" style="width: clamp(140px, 17vw, 230px); height: clamp(140px, 17vw, 230px); background: var(--pill-pink); bottom: 12%; right: 10%;"></div>
+
+    <article class="card">
+        <div class="card-inner">
+            <div>
+                <span class="kicker reveal"><span class="dot"></span> The end</span>
+                <h1 class="title reveal">Thank <span class="accent-mark">you</span>.</h1>
+                <p class="subtitle reveal">Questions, push-back, war stories — all welcome. Reach out anywhere below.</p>
+            </div>
+
+            <div class="contact-row reveal">
+                <a class="contact-card" href="https://www.linkedin.com/in/fredu/" target="_blank" rel="noopener">
+                    <span class="contact-label">LinkedIn</span>
+                    <span class="contact-value">linkedin.com/in/fredu</span>
+                </a>
+                <div class="contact-card">
+                    <span class="contact-label">Email</span>
+                    <span class="contact-value">fredu@fredu.com</span>
+                </div>
+                <div class="contact-card">
+                    <span class="contact-label">By</span>
+                    <span class="contact-value">Fredrik Rönnlund</span>
+                </div>
+            </div>
+        </div>
+        <div class="pills">
+            <div class="pill" style="background: var(--pill-violet); height: clamp(38px, 5.5vh, 55px);"></div>
+            <div class="pill" style="background: var(--pill-lavender); height: clamp(70px, 10vh, 100px);"></div>
+            <div class="pill" style="background: var(--pill-sage); height: clamp(110px, 16vh, 160px);"></div>
+            <div class="pill" style="background: var(--pill-mint); height: clamp(70px, 10vh, 100px);"></div>
+            <div class="pill" style="background: var(--pill-pink); height: clamp(38px, 5.5vh, 55px);"></div>
+        </div>
+        <div class="card-corner">22 · thanks</div>
+    </article>
+</section>
+
+<script>
+/* =========================================================
+   SLIDE PRESENTATION CONTROLLER
+   - Intersection observer adds .visible (drives CSS reveals)
+   - Keyboard nav: arrows / space / pgup / pgdn / home / end
+   - Touch swipe nav
+   - Progress bar + nav dots
+   ========================================================= */
+class SlidePresentation {
+    constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.current = 0;
+        this.progressBar = document.getElementById('progressBar');
+        this.navDots = document.getElementById('navDots');
+
+        this.setupNavDots();
+        this.setupIntersectionObserver();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.updateProgress();
+    }
+
+    /* Add .visible to slides as they enter the viewport */
+    setupIntersectionObserver() {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && entry.intersectionRatio > 0.5) {
+                    entry.target.classList.add('visible');
+                    const idx = this.slides.indexOf(entry.target);
+                    if (idx >= 0) {
+                        this.current = idx;
+                        this.updateActiveDot();
+                        this.updateProgress();
+                    }
+                }
+            });
+        }, { threshold: [0.5] });
+        this.slides.forEach(s => observer.observe(s));
+
+        // First slide visible immediately
+        this.slides[0].classList.add('visible');
+    }
+
+    /* Keyboard navigation */
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            switch (e.key) {
+                case 'ArrowDown':
+                case 'ArrowRight':
+                case 'PageDown':
+                case ' ':
+                    e.preventDefault();
+                    this.go(this.current + 1);
+                    break;
+                case 'ArrowUp':
+                case 'ArrowLeft':
+                case 'PageUp':
+                    e.preventDefault();
+                    this.go(this.current - 1);
+                    break;
+                case 'Home':
+                    e.preventDefault();
+                    this.go(0);
+                    break;
+                case 'End':
+                    e.preventDefault();
+                    this.go(this.slides.length - 1);
+                    break;
+            }
+        });
+    }
+
+    /* Touch swipe (vertical) */
+    setupTouchNav() {
+        let touchStartY = 0;
+        let touchEndY = 0;
+        document.addEventListener('touchstart', (e) => {
+            touchStartY = e.changedTouches[0].screenY;
+        }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            touchEndY = e.changedTouches[0].screenY;
+            const diff = touchStartY - touchEndY;
+            if (Math.abs(diff) > 50) {
+                if (diff > 0) this.go(this.current + 1);
+                else this.go(this.current - 1);
+            }
+        }, { passive: true });
+    }
+
+    /* Build navigation dots — one per slide */
+    setupNavDots() {
+        // Always clear before building so re-opening saved files doesn't duplicate
+        this.navDots.innerHTML = '';
+        this.slides.forEach((slide, i) => {
+            const dot = document.createElement('a');
+            dot.setAttribute('role', 'button');
+            dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+            if (i === 0) dot.classList.add('active');
+            dot.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.go(i);
+            });
+            this.navDots.appendChild(dot);
+        });
+    }
+
+    /* Scroll to a specific slide */
+    go(index) {
+        if (index < 0 || index >= this.slides.length) return;
+        this.slides[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    /* Highlight current dot */
+    updateActiveDot() {
+        const dots = this.navDots.children;
+        for (let i = 0; i < dots.length; i++) {
+            dots[i].classList.toggle('active', i === this.current);
+        }
+    }
+
+    /* Top progress bar */
+    updateProgress() {
+        const pct = ((this.current) / (this.slides.length - 1)) * 100;
+        this.progressBar.style.width = `${pct}%`;
+    }
+}
+
+// Boot once DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => new SlidePresentation());
+} else {
+    new SlidePresentation();
+}
+</script>
+</body>
+</html>

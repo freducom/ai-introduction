@@ -1,0 +1,18 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build artifacts (preview folders from frontend-slides skill)
+.claude-design/
+
+# Environment / secrets (none in this project, but defensive)
+.env
+.env.local
